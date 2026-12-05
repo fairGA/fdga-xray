@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import Section from './Section';
 import FigureTools from './FigureTools';
+import { share, twoParty } from '../lib/tabular';
 import {
   featureBounds,
   fmtInt,
@@ -132,6 +133,22 @@ export default function CountyMap({
           title={usingChamber ? `${chamberLabel} ${year}: county result` : 'County lean, 2018-2024 composite'}
           subtitle="Democratic share of the two-party vote by county"
           background="#f7f6fb"
+          data={() =>
+            ranked.map((r) => {
+              const vote = countyVotes ? countyVotes[r.name.toUpperCase()] : null;
+              return {
+                county: r.name,
+                fips: r.fips,
+                measure: usingChamber ? `${chamberLabel} ${year}` : '2018-2024 composite lean',
+                dem_share_shown: share(r.pctD),
+                votes_d: vote?.d ?? null,
+                votes_r: vote?.r ?? null,
+                votes_other: vote?.other ?? null,
+                votes_total: r.votes ?? null,
+                dem_two_party: vote ? twoParty(vote.d || 0, vote.r || 0) : null,
+              };
+            })
+          }
         />
         <svg
           viewBox={`0 0 ${W} ${H}`}

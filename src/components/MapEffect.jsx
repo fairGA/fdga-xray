@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import Section from './Section';
 import FigureTools from './FigureTools';
+import { share } from '../lib/tabular';
 import { fmtInt, fmtPct, PARTY } from '../lib/data';
 
 /**
@@ -466,6 +467,25 @@ export default function MapEffect({ effect, sources, chamberLabel, year, contest
           name={`map-swap-${effect.pairId}-${effect.chamber}`}
           title={`${eventCap}: each district's 2024 presidential vote under both maps`}
           subtitle={`Every district: Democratic share under the ${effect.prior.label.toLowerCase()} (x) against the ${effect.current.label.toLowerCase()} (y)${isHistoricalData ? ' (shown for context with ' + year + ' results)' : ''}`}
+          data={() =>
+            [...effect.districts]
+              .sort((a, b) => a.district - b.district)
+              .map((d) => ({
+                chamber: effect.label,
+                district: `${dc} ${d.district}`,
+                prior_map: effect.prior.label,
+                current_map: effect.current.label,
+                dem_2024_pres_prior_map: share(d.priorPct),
+                dem_2024_pres_current_map: share(d.currentPct),
+                shift_pts: d.shiftPts,
+                dem_composite_2018_24_prior_map: share(d.priorPartisan),
+                dem_composite_2018_24_current_map: share(d.currentPartisan),
+                flipped_lean: (d.priorPct > 0.5) !== (d.currentPct > 0.5),
+                voting_age_population: d.vap,
+                black_vap_prior_map: share(d.priorBvap),
+                black_vap_current_map: share(d.currentBvap),
+              }))
+          }
         />
         <figcaption>The 2024 presidential vote in every district, under the old lines and the new ones</figcaption>
         <div className="chart-scroll">
@@ -589,6 +609,14 @@ export default function MapEffect({ effect, sources, chamberLabel, year, contest
           name={`map-swap-margins-${effect.chamber}`}
           title={`${effect.label}: how safe each seat is, before and after`}
           subtitle="Districts grouped by the 2024 presidential margin, under each set of lines"
+          data={() =>
+            buckets.map((b) => ({
+              chamber: effect.label,
+              margin_bucket: b.label,
+              [effect.prior.label]: b.prior,
+              [effect.current.label]: b.current,
+            }))
+          }
         />
         <figcaption>How many seats are decided by how much</figcaption>
         <svg
@@ -658,6 +686,19 @@ export default function MapEffect({ effect, sources, chamberLabel, year, contest
           name={`map-swap-displacement-${metric.key}-${effect.chamber}`}
           title={`${effect.label}: how much of each district's population was moved (${metric.label.toLowerCase()})`}
           subtitle="One square per district, shaded by the encoded share; the district number and its percentage are printed in every cell"
+          data={() =>
+            [...moved]
+              .sort((a, b) => a.district - b.district)
+              .map((d) => ({
+                chamber: effect.label,
+                district: `${dc} ${d.district}`,
+                population_prior_map: d.pop,
+                population_current_map: d.popCurrent,
+                share_moved_out: share(d.displacedPct),
+                people_moved_out: Math.round((d.displacedPct || 0) * (d.pop || 0)),
+                share_required_for_equal_population: share(d.requiredPct),
+              }))
+          }
         />
         <figcaption>{metric.caption}</figcaption>
         <div className="chart-toggle" role="group" aria-label="What each square encodes">
@@ -865,6 +906,19 @@ export default function MapEffect({ effect, sources, chamberLabel, year, contest
           name={`map-swap-population-${effect.pairId}-${effect.chamber}`}
           title={`${effect.label}: population over/under the ideal district size`}
           subtitle={`Signed deviation of each district's population from the ideal ${fmtInt(pop.ideal || 0)}, under both maps`}
+          data={() =>
+            [...moved]
+              .sort((a, b) => a.district - b.district)
+              .map((d) => ({
+                chamber: effect.label,
+                district: `${dc} ${d.district}`,
+                ideal_population: pop.ideal ?? null,
+                population_prior_map: d.pop,
+                deviation_prior_map: share(d.deviationPct),
+                population_current_map: d.popCurrent,
+                deviation_current_map: share(d.deviationCurrentPct),
+              }))
+          }
         />
         <figcaption>Population over/under in each district, both maps</figcaption>
         <div className="chart-scroll">

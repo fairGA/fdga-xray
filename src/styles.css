@@ -345,6 +345,40 @@ a:focus-visible {
   cursor: progress;
 }
 
+/* The every-district table in 06a: scroll inside the card, header pinned. */
+.district-table-scroll {
+  max-height: 520px;
+  overflow-y: auto;
+}
+
+.district-table-scroll thead th {
+  position: sticky;
+  top: 0;
+  background: #ffffff;
+  z-index: 1;
+}
+
+@media print {
+  .district-table-scroll {
+    max-height: none;
+    overflow: visible;
+  }
+}
+
+.figure-tools-note {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  margin-top: 4px;
+  white-space: nowrap;
+  background: var(--ink, #1c1a2b);
+  color: #ffffff;
+  border-radius: 6px;
+  padding: 3px 8px;
+  font-size: 10.5px;
+  font-weight: 600;
+}
+
 /* ------------------------------------------------------------------ spine */
 
 .spine {

@@ -2,6 +2,7 @@ import React, { useMemo } from 'react';
 import Section from './Section';
 import FigureTools from './FigureTools';
 import { countyShifts, resolveCountyComparison } from '../lib/data';
+import { countyShiftRows } from '../lib/tabular';
 
 /** Smallest "nice" axis bound that covers the data: 0.25, 0.5, 1, 2 or 5. */
 function niceMax(v) {
@@ -87,6 +88,7 @@ export default function CountySwing({ countyGeoJSON, countyVotes, electionKey, y
           name={`county-swing-${electionKey}-${comparison.prev}-${comparison.curr}`}
           title="County vote shifts"
           subtitle={`Democratic share change by county, ${comparison.prev} → ${comparison.curr}`}
+          data={() => countyShiftRows(arrows, electionKey, comparison)}
         />
         <figcaption>Vote shift from {comparison.prev} to {comparison.curr}, sorted by magnitude</figcaption>
         <div className="chart-scroll">

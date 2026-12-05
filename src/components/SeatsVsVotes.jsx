@@ -2,6 +2,29 @@ import React, { useMemo } from 'react';
 import Section from './Section';
 import FigureTools from './FigureTools';
 import { fmtInt, fmtPct, fmtPts, PARTY } from '../lib/data';
+import { share } from '../lib/tabular';
+
+/** One row per cycle: the numbers behind both charts in this section. */
+function trendRows(trend, chamberLabel) {
+  return trend.map((r) => ({
+    year: r.year,
+    chamber: chamberLabel,
+    seats: r.seats,
+    seats_d: r.seatsD,
+    seats_r: r.seatsR,
+    votes_d: r.votesD,
+    votes_r: r.votesR,
+    dem_vote_share: share(r.pctVotesD),
+    rep_vote_share: share(r.pctVotesR),
+    dem_seat_share: share(r.pctSeatsD),
+    rep_seat_share: share(r.pctSeatsR),
+    rep_seat_bonus: share(r.gapR),
+    races_total: r.racesTotal,
+    races_contested: r.racesContested,
+    races_uncontested: r.racesUncontested,
+    races_winner_at_or_below_55pct: r.racesCompetitive,
+  }));
+}
 
 /**
  * Section 2 — votes versus seats for the selected chamber and year, with the
@@ -97,7 +120,7 @@ export default function SeatsVsVotes({ rows, year, chamberLabel }) {
         <p className={`gap-callout ${Math.abs(gap) >= 0.02 ? 'is-flag' : ''}`}>
           Seat bonus for Republicans: <strong>{fmtPts(gap)}</strong>
           <span>
-            {uncontested} uncontested seats · {current.racesCompetitive} races inside 5.5 points
+            {uncontested} uncontested seats · {current.racesCompetitive} races won with 55% or less
           </span>
         </p>
       </div>
@@ -107,6 +130,7 @@ export default function SeatsVsVotes({ rows, year, chamberLabel }) {
           name={`seats-vs-votes-${chamberLabel}-${year}`}
           title="Seats versus votes"
           subtitle={`${chamberLabel}, ${year}: seat share minus two-party vote share, every cycle`}
+          data={() => trendRows(trend, chamberLabel)}
         />
         <figcaption>Seat-minus-votes gap, every cycle</figcaption>
         <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Bar chart of the seat-minus-votes gap by election year">
@@ -152,6 +176,7 @@ export default function SeatsVsVotes({ rows, year, chamberLabel }) {
           name={`vote-seat-gap-${chamberLabel}`}
           title={`${chamberLabel}: Republican vote share against Republican seat share, every cycle`}
           subtitle={`The gap between the two lines is the seat bonus; ${first.year} to ${last.year}`}
+          data={() => trendRows(trend, chamberLabel)}
         />
         <figcaption>
           Vote share vs seat share, {first.year}–{last.year}: the gap is the shaded area

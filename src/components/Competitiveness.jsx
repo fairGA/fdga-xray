@@ -2,6 +2,7 @@ import React, { useMemo } from 'react';
 import Section from './Section';
 import FigureTools from './FigureTools';
 import { fmtInt, fmtPct, PARTY } from '../lib/data';
+import { contestRows } from '../lib/tabular';
 
 const BINS = [
   { label: '0–2', lo: 0, hi: 0.02 },
@@ -101,6 +102,7 @@ export default function Competitiveness({ contests, chamberLabel, year }) {
           name={`competitiveness-${chamberLabel}-${year}`}
           title="How many seats were actually competitive"
           subtitle={`${chamberLabel}, ${year}: contested seats by victory margin, plus unopposed seats`}
+          data={() => contestRows(data, chamberLabel, year)}
         />
         <figcaption>
           Contested seats by victory margin (percentage points)

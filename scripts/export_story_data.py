@@ -25,6 +25,7 @@ Usage
 from __future__ import annotations
 
 import json
+import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -35,6 +36,18 @@ ROOT = Path(__file__).resolve().parents[1]
 REPO = ROOT / "fdp" / "data" / "repos" / "main"
 OUT = ROOT / "public" / "data"
 OUT.mkdir(parents=True, exist_ok=True)
+
+# Some ingests (the 2026 SOS county export) carry tally rows alongside the
+# candidates: "Ballots Cast" and "Total Votes" per county and contest. Counted
+# as candidates they triple every total and "win" every district. They are
+# dropped here, and any cycle that carried them is re-aggregated from the
+# cleaned facts with the FDP's own aggregate rules (fdp/cdm/aggregate.py), so
+# definitions stay identical to every other cycle.
+NON_CANDIDATE_NAMES = (
+    "Ballots Cast", "Total Votes", "Registered Voters",
+    "Over Votes", "Under Votes", "Overvotes", "Undervotes",
+)
+_NON_CANDIDATE_SQL = ", ".join("'" + n.replace("'", "''") + "'" for n in NON_CANDIDATE_NAMES)
 
 # Plan pairs used by the "map swap" analysis: the same ballots counted under two
 # different sets of lines. Both GeoJSONs carry per-district election signals
@@ -334,8 +347,53 @@ def rows(con, sql):
     return [dict(zip(cols, r)) for r in cur.fetchall()]
 
 
+def register_clean_tables(con):
+    """Expose ``facts``, ``contests``, ``chamber_year`` and ``statewide`` views.
+
+    Cycles whose facts contain tally rows (see NON_CANDIDATE_NAMES) are rebuilt
+    from the cleaned facts; every other cycle is read from the parquet as is.
+    """
+    fdga = REPO / "fdga"
+    con.execute(
+        f"CREATE OR REPLACE VIEW facts AS SELECT * FROM '{fdga}/facts.parquet' "
+        f"WHERE candidate_name IS NULL OR candidate_name NOT IN ({_NON_CANDIDATE_SQL})"
+    )
+    bad_years = [
+        int(r[0])
+        for r in con.execute(
+            f"SELECT DISTINCT cycle_year FROM '{fdga}/facts.parquet' "
+            f"WHERE candidate_name IN ({_NON_CANDIDATE_SQL}) ORDER BY 1"
+        ).fetchall()
+    ]
+    if not bad_years:
+        for t in ("contests", "chamber_year", "statewide"):
+            con.execute(f"CREATE OR REPLACE VIEW {t} AS SELECT * FROM '{fdga}/{t}.parquet'")
+        return
+
+    sys.path.insert(0, str(ROOT / "fdp"))
+    from fdp.cdm.aggregate import build_chamber_year, build_contests, build_statewide
+
+    years_sql = ", ".join(str(y) for y in bad_years)
+    facts = con.execute(f"SELECT * FROM facts WHERE cycle_year IN ({years_sql})").df()
+    contests = build_contests(facts)
+    chamber_year = build_chamber_year(contests)
+    # schema.CONGRESSIONAL_SEATS has no entry for a cycle until someone adds
+    # it; fall back to the districts actually present rather than 0 seats.
+    missing = chamber_year["seats_total_expected"].isna()
+    chamber_year.loc[missing, "seats_total_expected"] = chamber_year.loc[missing, "districts_present"]
+    statewide = build_statewide(contests)
+    for name, df in (("contests", contests), ("chamber_year", chamber_year), ("statewide", statewide)):
+        con.register(f"_rebuilt_{name}", df)
+        con.execute(
+            f"CREATE OR REPLACE VIEW {name} AS "
+            f"SELECT * FROM '{fdga}/{name}.parquet' WHERE cycle_year NOT IN ({years_sql}) "
+            f"UNION ALL BY NAME SELECT * FROM _rebuilt_{name}"
+        )
+    print(f"  rebuilt cycles {bad_years} without tally rows ({', '.join(NON_CANDIDATE_NAMES[:2])}, ...)")
+
+
 def load_statewide(con):
-    data = rows(con, f"SELECT * FROM '{REPO}/fdga/statewide.parquet' ORDER BY cycle_year")
+    data = rows(con, "SELECT * FROM statewide ORDER BY cycle_year, office")
     return [
         {
             "year": int(r["cycle_year"]),
@@ -360,7 +418,7 @@ def load_chamber_year(con):
     data = rows(
         con,
         f"""
-        SELECT * FROM '{REPO}/fdga/chamber_year.parquet'
+        SELECT * FROM chamber_year
         ORDER BY chamber, cycle_year
         """,
     )
@@ -399,7 +457,7 @@ def load_contests(con):
                winner_votes, winner_share, runner_up_party, runner_up_votes,
                margin, margin_share, votes_total, votes_r, votes_d, votes_other,
                is_uncontested, is_competitive_055
-        FROM '{REPO}/fdga/contests.parquet'
+        FROM contests
         WHERE office IN ('us_house','state_house','state_senate')
         ORDER BY cycle_year, office, district
         """,
@@ -440,7 +498,7 @@ def load_county_votes(con):
                SUM(votes) FILTER (WHERE party = 'R') AS r,
                SUM(votes) FILTER (WHERE party NOT IN ('D','R')) AS other,
                SUM(votes) AS total
-        FROM '{REPO}/fdga/facts.parquet'
+        FROM facts
         WHERE office IN ('us_house','state_house','state_senate','governor','president','us_senate')
         GROUP BY 1,2,3
         ORDER BY 1,2,3
@@ -1378,6 +1436,7 @@ def load_plan_pairs():
 
 def main() -> None:
     con = duckdb.connect()
+    register_clean_tables(con)
     map_effect, map_effect_history = load_map_effect()
     bundle = {
         "meta": {

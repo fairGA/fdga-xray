@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import Section from './Section';
 import FigureTools from './FigureTools';
 import { countyShifts, fmtInt, fmtPct, niceCap, resolveCountyComparison } from '../lib/data';
+import { countyShiftRows } from '../lib/tabular';
 
 /** Neutral paper colour every cell tint starts from. */
 const PAPER = [247, 245, 251];
@@ -255,6 +256,7 @@ export default function CountyGrid({ countyVotes, electionKey, year, chamberLabe
           name={`county-grid-${electionKey}-${comparison.prev}-${comparison.curr}`}
           title={`County swing grid: Democratic share change by county, ${comparison.prev} → ${comparison.curr}`}
           subtitle={`One square per county, shaded by the size of the shift; outlined squares changed partisan majority`}
+          data={() => countyShiftRows(rows, electionKey, comparison)}
         />
         <figcaption>
           Vote shift from {comparison.prev} to {comparison.curr} — one square per county

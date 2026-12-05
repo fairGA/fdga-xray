@@ -291,6 +291,19 @@ export default function Representation({ effect, ensemble, stateVap, chamberLabe
           name={`representation-ladder-${effect.chamber}`}
           title={`${chamberLabel}: every district's Black voting-age share, under both maps`}
           subtitle={`Districts sorted by Black VAP share under the ${effect.current.label}; the grey dot is the same district under the ${effect.prior.label}`}
+          data={() =>
+            ladder.map((d) => ({
+              chamber: chamberLabel,
+              district: `${dc} ${d.district}`,
+              black_vap_share_prior_map: d.prior,
+              black_vap_share_current_map: d.current,
+              minority_vap_share_current_map: d.minority,
+              crossed_50pct: d.crossed,
+              fell_below_50pct: d.lost,
+              prior_map: effect.prior.label,
+              current_map: effect.current.label,
+            }))
+          }
         />
         <figcaption>Black share of voting-age population in every district</figcaption>
         <div className="chart-scroll">
@@ -412,6 +425,20 @@ export default function Representation({ effect, ensemble, stateVap, chamberLabe
           name={`representation-benchmarks-${effect.chamber}`}
           title={`${chamberLabel}: representation counts against the neutral-ensemble benchmark`}
           subtitle="Each row: the two enacted maps, the range neutral maps produce, and the scorecard's 'A' band"
+          data={() =>
+            rows.map((r) => ({
+              chamber: chamberLabel,
+              category: r.label,
+              prior_map: r.prior,
+              current_map: r.current,
+              change: r.delta,
+              neutral_p5: r.bench?.p5 ?? null,
+              neutral_median: r.bench?.p50 ?? null,
+              neutral_p95: r.bench?.p95 ?? null,
+              a_grade_low: r.bench?.aGradeLo ?? null,
+              a_grade_high: r.bench?.aGradeHi ?? null,
+            }))
+          }
         />
         <figcaption>Both maps against the benchmark range</figcaption>
         <div className="chart-scroll">

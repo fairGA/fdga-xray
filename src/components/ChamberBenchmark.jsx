@@ -193,6 +193,23 @@ export default function ChamberBenchmark({ ensembles, chambers }) {
           name="benchmark-all-chambers"
           title="House, Senate and Congress: percentile rank on every fairness test"
           subtitle="Each row is one test; each dot is one chamber's enacted map ranked among its own neutral maps"
+          data={() =>
+            [...rows, ...demoRows].flatMap((r) =>
+              r.cells.filter(Boolean).map((c) => ({
+                test: r.label,
+                key: r.key,
+                chamber: order.find((o) => o.key === c.chamber)?.label || c.chamber,
+                enacted: c.enacted,
+                percentile_rank: c.pctRank == null ? null : Math.round(c.pctRank * 10000) / 10000,
+                grade: c.grade,
+                neutral_p5: c.p5,
+                neutral_median: c.p50 ?? null,
+                neutral_p95: c.p95,
+                a_grade_low: c.aLo,
+                a_grade_high: c.aHi,
+              })),
+            )
+          }
         />
         <figcaption>Percentile rank of each enacted map, all three chambers on one axis</figcaption>
         <div className="chart-scroll">

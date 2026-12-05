@@ -1,6 +1,31 @@
 import React, { useMemo } from 'react';
 import Section from './Section';
 import FigureTools from './FigureTools';
+import { share } from '../lib/tabular';
+
+/** One row per fairness test: enacted value against the neutral ensemble. */
+function metricRows(metrics, chamberLabel, run) {
+  return metrics.map((m) => ({
+    chamber: chamberLabel,
+    test: m.label,
+    key: m.key,
+    unit: m.unit,
+    better_when: m.direction,
+    enacted: m.enacted,
+    percentile_rank: share(m.pctRank),
+    grade: m.grade,
+    neutral_p5: m.p5,
+    neutral_p25: m.p25,
+    neutral_median: m.p50,
+    neutral_p75: m.p75,
+    neutral_p95: m.p95,
+    neutral_mean: m.mean,
+    a_grade_low: m.aGradeLo,
+    a_grade_high: m.aGradeHi,
+    neutral_maps: run?.draws,
+    ensemble_election: run?.election,
+  }));
+}
 import { fmtInt } from '../lib/data';
 
 /**
@@ -97,6 +122,17 @@ function HistFigure({ metric, ensemble, chamberLabel, caption, note }) {
         name={`benchmark-${metric.key}-${ensemble.chamber}`}
         title={`${chamberLabel}: ${metric.label} against the neutral range`}
         subtitle={`Distribution across ${fmtInt(ensemble.run.draws)} neutral maps, with the enacted map and the scorecard's "A" band`}
+        data={() =>
+          counts.map((c, i) => ({
+            chamber: chamberLabel,
+            test: metric.label,
+            bin_low: edges[i],
+            bin_high: edges[i + 1],
+            share_of_neutral_maps: c,
+            enacted_value: metric.enacted,
+            enacted_in_bin: metric.enacted >= edges[i] && metric.enacted < edges[i + 1],
+          }))
+        }
       />
       <figcaption>{caption}</figcaption>
       <div className="chart-scroll">
@@ -359,6 +395,7 @@ export default function Benchmark({ ensemble, chamberLabel }) {
           name={`benchmark-percentiles-${ensemble.chamber}`}
           title={`${chamberLabel}: where the enacted map falls among neutral maps`}
           subtitle={`Percentile rank of the enacted ${chamberLabel} map on ${metrics.length} fairness tests, against ${fmtInt(run.draws)} neutral maps`}
+          data={() => metricRows(metrics, chamberLabel, run)}
         />
         <figcaption>
           Where the enacted map sits among {fmtInt(run.draws)} maps drawn without politics

@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import Section from './Section';
 import FigureTools from './FigureTools';
+import { contestRows } from '../lib/tabular';
 import { fmtInt, fmtPct, PARTY } from '../lib/data';
 
 /** District label per chamber, matching the rest of the story: HD / SD / CD. */
@@ -133,6 +134,7 @@ export default function PartisanRiver({ contests, chamber, year, chamberLabel })
           name={`partisan-river-${chamber}-${year}`}
           title="Competitive landscape"
           subtitle={`${chamberLabel} contested districts ordered by Democratic vote share, ${year}`}
+          data={() => contestRows(contestList, chamberLabel, year)}
         />
         <figcaption>Every contested district, ordered by Democratic two-party share</figcaption>
         <div className="chart-scroll">

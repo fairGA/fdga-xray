@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import Section from './Section';
 import FigureTools from './FigureTools';
+import { share } from '../lib/tabular';
 import {
   featureBounds,
   fmtInt,
@@ -238,6 +239,21 @@ export default function PrecinctXray({
           title={countyName ? `${countyName} County precincts` : 'Every precinct in Georgia'}
           subtitle={`${electionLabel} two-party share; dot size shows votes cast`}
           background="#f7f6fb"
+          data={() =>
+            filtered.map((p) => {
+              const row = {
+                geoid: p.geoid,
+                precinct: p.name,
+                county: p.county,
+                votes_cast: p.turnout ?? null,
+                voting_age_population: p.vap ?? null,
+                black_vap: p.bvapBlack ?? null,
+                black_vap_share: p.vap ? share((p.bvapBlack || 0) / p.vap) : null,
+              };
+              for (const [key, v] of Object.entries(p.pct || {})) row[`dem_two_party_${key}`] = share(v);
+              return row;
+            })
+          }
         />
         <svg
           viewBox={precincViewBox}

@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import Section from './Section';
 import FigureTools from './FigureTools';
 import { fmtCompact, fmtPct, fmtPts, scaleLinear, PARTY } from '../lib/data';
+import { share, twoParty } from '../lib/tabular';
 
 const SERIES = [
   { office: 'president', label: 'President', color: '#6440a4' },
@@ -93,6 +94,23 @@ export default function Statewide({ statewide, chamberRow, chamberLabel, year, o
           name={`statewide-swing-${year}`}
           title="Democratic share of the statewide vote"
           subtitle="Georgia general elections, 2000-2026; the highlighted year is selected above"
+          data={() =>
+            series.flatMap((s) =>
+              s.points.map((p) => ({
+                year: p.year,
+                office: s.label,
+                winner: p.winnerName,
+                winner_party: p.winnerParty,
+                votes_total: p.total,
+                votes_d: p.d,
+                votes_r: p.r,
+                votes_other: p.other,
+                dem_share_of_total: share(p.pctD),
+                rep_share_of_total: share(p.pctR),
+                dem_two_party: twoParty(p.d, p.r),
+              })),
+            )
+          }
         />
         <figcaption>Democratic share of the two-party vote, statewide contests</figcaption>
         <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Line chart of Democratic two-party vote share in Georgia statewide elections, 2000 to 2024">

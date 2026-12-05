@@ -12,6 +12,8 @@ import PartisanRiver from './components/PartisanRiver';
 import PlanCompare from './components/PlanCompare';
 import CountyMap from './components/CountyMap';
 import Competitiveness from './components/Competitiveness';
+import ResultsVsLean from './components/ResultsVsLean';
+import VoterChoice from './components/VoterChoice';
 import PrecinctXray from './components/PrecinctXray';
 import Notes from './components/Notes';
 import { loadStory, nearestKey } from './lib/data';
@@ -323,6 +325,8 @@ export default function App() {
           ['chambers', '04c', 'All chambers'],
           ['counties', '05', 'County map'],
           ['competition', '06', 'Competition'],
+          ['results-vs-lean', '06a', 'Results vs lean'],
+          ['voter-choice', '06b', 'Voter choice'],
           ['precincts', '07', 'Precinct X-Ray'],
           ['notes', '08', 'Method'],
         ].map(([id, n, label]) => (
@@ -418,6 +422,21 @@ export default function App() {
         />
 
         <Competitiveness contests={contests} chamberLabel={chamberMeta.label} year={year} />
+        <ResultsVsLean
+          plans={story.plans?.[chamberMeta.key]}
+          contestsByYear={contestYears}
+          statewide={story.statewide}
+          ensemble={story.ensemble?.[chamberMeta.key]}
+          chamber={chamberMeta.key}
+          chamberLabel={chamberMeta.label}
+          year={year}
+        />
+        <VoterChoice
+          contestsByYear={contestYears}
+          chamber={chamberMeta.key}
+          chamberLabel={chamberMeta.label}
+          year={year}
+        />
 
         <PrecinctXray
           precincts={story.precincts}

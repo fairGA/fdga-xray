@@ -221,6 +221,11 @@ export default function PlanCompare({ plans, planPairs, ensemble, chamberLabel }
           name={`plan-lean-${signal}-${current.id}`}
           title={`${chamberLabel}: partisan lean of every district, under every plan on file`}
           subtitle={`Each line is one map's districts sorted by Democratic two-party share (${SIGNALS.find((s) => s.key === signal)?.label})`}
+          data={() =>
+            list.flatMap((p) =>
+              (p.districts || []).map((d) => ({ plan: p.label, plan_id: p.id, role: p.role, ...d })),
+            )
+          }
         />
         <figcaption>Every map's partisan curve, on one set of voters</figcaption>
         <div className="chart-scroll">
