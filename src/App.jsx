@@ -14,6 +14,8 @@ import CountyMap from './components/CountyMap';
 import Competitiveness from './components/Competitiveness';
 import ResultsVsLean from './components/ResultsVsLean';
 import VoterChoice from './components/VoterChoice';
+import SeatMix from './components/SeatMix';
+import BallotChoice from './components/BallotChoice';
 import PrecinctXray from './components/PrecinctXray';
 import Notes from './components/Notes';
 import { loadStory, nearestKey } from './lib/data';
@@ -327,6 +329,8 @@ export default function App() {
           ['competition', '06', 'Competition'],
           ['results-vs-lean', '06a', 'Results vs lean'],
           ['voter-choice', '06b', 'Voter choice'],
+          ['seat-mix', '06c', 'Seating charts'],
+          ['ballot-choice', '06d', 'General Assembly'],
           ['precincts', '07', 'Precinct X-Ray'],
           ['notes', '08', 'Method'],
         ].map(([id, n, label]) => (
@@ -437,6 +441,15 @@ export default function App() {
           chamberLabel={chamberMeta.label}
           year={year}
         />
+        <SeatMix
+          plans={story.plans?.[chamberMeta.key]}
+          contestsByYear={contestYears}
+          ensemble={story.ensemble?.[chamberMeta.key]}
+          chamber={chamberMeta.key}
+          chamberLabel={chamberMeta.label}
+          year={year}
+        />
+        <BallotChoice contests={story.contests} statewide={story.statewide} year={year} />
 
         <PrecinctXray
           precincts={story.precincts}

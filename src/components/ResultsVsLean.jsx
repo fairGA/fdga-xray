@@ -17,6 +17,16 @@ const LEANS = [
 /** A race inside this many points of the winner's margin counts as close. */
 const CLOSE_MARGIN = 0.07;
 
+/** A district whose lean is within this of 50% is "projected competitive" (46.5-53.5%). */
+const PROJECTED_BAND = 0.035;
+
+/** Status labels used by the deck's district tables. */
+const STATUS_ORDER = ['Flipped', 'Projected competitive', 'Became competitive', ''];
+
+/** Winner names in the 2026 SOS file carry "(I)" for incumbents. */
+const isIncumbent = (name) => /\(I\)/.test(name || '');
+const cleanName = (name) => (name || '').replace(/\s*\((I|Rep|Dem|Lib|Ind|Grn)\)/g, '').trim();
+
 /** Seats-votes curve by uniform swing: shift every district by the same amount. */
 function seatsVotesCurve(leans, base) {
   const n = leans.length;
@@ -57,17 +67,36 @@ export default function ResultsVsLean({ plans, contestsByYear, statewide, ensemb
   const current = useMemo(() => (plans || []).find((p) => p.role === 'current') || null, [plans]);
   const enacted21 = useMemo(() => (plans || []).find((p) => p.role === 'enacted21') || null, [plans]);
   const contests = contestsByYear?.[String(year)] || [];
+  const prevContests = contestsByYear?.[String(year - 2)] || [];
+  const prevOnSameLines = year - 2 >= CURRENT_LINES_FROM && prevContests.length > 0;
   const usable = Boolean(current) && year >= CURRENT_LINES_FROM && contests.length > 0;
+  const [swingPts, setSwingPts] = useState(0);
+  const [tableFilter, setTableFilter] = useState('all');
 
   const rows = useMemo(() => {
     if (!usable) return [];
     const byDistrict = new Map(contests.map((c) => [Number(c.district), c]));
+    const prevBy = new Map((prevOnSameLines ? prevContests : []).map((c) => [Number(c.district), c]));
+    // Only some years' source files tag incumbents; elsewhere leave the column blank.
+    const hasIncTags = contests.some((c) => isIncumbent(c.winnerName));
     return current.districts
       .map((d) => {
         const c = byDistrict.get(Number(d.district));
+        const p = prevBy.get(Number(d.district));
         const leanD = d[leanKey];
         const result = c && !c.uncontested ? twoParty(c.d || 0, c.r || 0) : null;
+        const prevParty = p?.winnerParty || null;
+        const flipped = Boolean(prevParty && c?.winnerParty && prevParty !== c.winnerParty);
+        const projComp = leanD != null && Math.abs(leanD - 0.5) <= PROJECTED_BAND;
+        const isClose = Boolean(c && !c.uncontested && c.marginShare != null && c.marginShare <= CLOSE_MARGIN);
+        const status = flipped ? 'Flipped' : projComp ? 'Projected competitive' : isClose ? 'Became competitive' : '';
         return {
+          incumbent: c && hasIncTags ? isIncumbent(c.winnerName) : null,
+          prevParty,
+          flipped,
+          projComp,
+          isClose,
+          status,
           district: Number(d.district),
           lean: leanD,
           result,
@@ -83,7 +112,20 @@ export default function ResultsVsLean({ plans, contestsByYear, statewide, ensemb
         };
       })
       .sort((a, b) => a.district - b.district);
-  }, [usable, contests, current, leanKey]);
+  }, [usable, contests, prevContests, prevOnSameLines, current, leanKey]);
+
+  // What-if: every district moves the same number of points from its lean.
+  const whatIf = useMemo(() => {
+    const s = swingPts / 100;
+    const list = rows.map((r) => {
+      const v = r.lean == null ? null : r.lean + s;
+      return { district: r.district, value: v, party: v == null ? null : v > 0.5 ? 'D' : 'R' };
+    });
+    const by = new Map(list.map((x) => [x.district, x]));
+    const seatsD = list.filter((x) => x.party === 'D').length;
+    const changed = rows.filter((r) => r.winnerParty && by.get(r.district)?.party && by.get(r.district).party !== r.winnerParty);
+    return { by, seatsD, seatsR: list.length - seatsD, changed };
+  }, [rows, swingPts]);
 
   const stats = useMemo(() => {
     const won = (p) => rows.filter((r) => r.winnerParty === p).length;
@@ -133,6 +175,17 @@ export default function ResultsVsLean({ plans, contestsByYear, statewide, ensemb
   const curve = curves[0];
   const at50 = curve?.pts.reduce((best, p) => (Math.abs(p.vote - 0.5) < Math.abs(best.vote - 0.5) ? p : best), curve.pts[0]);
   const actualSeatShare = rows.length ? stats.seatsD / rows.length : null;
+  // Vote share at which Democrats first reach half the seats, and a majority.
+  const parity = curve?.pts.find((p) => p.seats * 2 >= curve.n) || null;
+  const majority = curve?.pts.find((p) => p.seats * 2 > curve.n) || null;
+  const rAt50 = at50 ? curve.n - at50.seats : null;
+  const ranked = rows.filter((r) => r.result != null).sort((a, b) => a.result - b.result);
+  const flippedCount = rows.filter((r) => r.flipped).length;
+  const visibleRows = tableFilter === 'all'
+    ? rows
+    : rows
+        .filter((r) => r.status)
+        .sort((a, b) => STATUS_ORDER.indexOf(a.status) - STATUS_ORDER.indexOf(b.status) || a.district - b.district);
   const neutral = ensemble?.metrics?.find((m) => m.key === 'dem_seats') || null;
 
   // ------------------------------------------------------------ scatter layout
@@ -181,8 +234,16 @@ export default function ResultsVsLean({ plans, contestsByYear, statewide, ensemb
       lean_party: r.leanParty,
       dem_two_party_result: r.result,
       result_minus_lean_pts: r.diff == null ? null : Math.round(r.diff * 1000) / 10,
-      winner: r.winnerName,
+      winner: cleanName(r.winnerName),
       winner_party: r.winnerParty,
+      incumbent_won: r.incumbent,
+      [`winner_party_${year - 2}`]: r.prevParty,
+      flipped: r.flipped,
+      projected_competitive: r.projComp,
+      status: r.status || null,
+      what_if_swing_pts: swingPts,
+      what_if_dem_share: share(whatIf.by.get(r.district)?.value),
+      what_if_party: whatIf.by.get(r.district)?.party ?? null,
       winner_matches_lean: r.winnerParty && r.leanParty ? r.winnerParty === r.leanParty : null,
       uncontested: r.uncontested,
       margin_share: r.uncontested ? null : share(r.marginShare),
@@ -239,8 +300,9 @@ export default function ResultsVsLean({ plans, contestsByYear, statewide, ensemb
             <h3>Reading the curve</h3>
             <p className="micro-note">
               A map where seats track votes crosses 50% of seats at 50% of the vote. {at50
-                ? `At an even 50-50 statewide vote, the current lines give Democrats ${at50.seats} of ${curve.n} seats (${fmtPct(at50.seatShare)}).`
+                ? `At an even 50-50 statewide vote, the current lines give Democrats ${at50.seats} and Republicans ${rAt50} of ${curve.n} seats.`
                 : ''}{' '}
+              {parity ? `Democrats reach half the seats at ${fmtPct(parity.vote)} of the vote${majority && majority.vote !== parity.vote ? ` and a majority at ${fmtPct(majority.vote)}` : ''}.` : ''}{' '}
               {neutral && neutral.p50 != null
                 ? `Neutral maps drawn without partisan data give a median of ${fmtInt(neutral.p50)} Democratic-leaning seats on the 2018-24 composite; the enacted map gives ${fmtInt(neutral.enacted)}.`
                 : ''}
@@ -274,6 +336,13 @@ export default function ResultsVsLean({ plans, contestsByYear, statewide, ensemb
           <strong>{stats.close}</strong>
           <span className="kpi-sub">contested, within {Math.round(CLOSE_MARGIN * 100)} pts</span>
         </div>
+        {prevOnSameLines && (
+          <div className="kpi">
+            <span className="kpi-label">Seats that flipped</span>
+            <strong>{flippedCount}</strong>
+            <span className="kpi-sub">party changed since {year - 2}</span>
+          </div>
+        )}
       </div>
 
       {leanToggle}
@@ -368,6 +437,65 @@ export default function ResultsVsLean({ plans, contestsByYear, statewide, ensemb
 
       <figure className="chart">
         <FigureTools
+          name={`ranked-results-${chamber}-${year}`}
+          title={`${chamberLabel} ${year}: every contested district, ordered by Democratic share`}
+          subtitle="Band = competitive range (46.5-53.5%); color = winner"
+          data={() =>
+            ranked.map((r, i) => ({
+              year,
+              chamber: chamberLabel,
+              rank: i + 1,
+              district: `${dc} ${r.district}`,
+              dem_two_party_result: r.result,
+              winner_party: r.winnerParty,
+              within_7_pts: r.isClose,
+            }))
+          }
+        />
+        <figcaption>
+          {ranked.length} contested races, lowest to highest Democratic share. {ranked.filter((r) => Math.abs(r.result - 0.5) <= PROJECTED_BAND).length} landed inside the competitive band.
+        </figcaption>
+        <div className="chart-scroll">
+          {(() => {
+            const RW = 1160;
+            const RH = 360;
+            const RM = { top: 20, right: 24, bottom: 40, left: 56 };
+            const pw = RW - RM.left - RM.right;
+            const ph = RH - RM.top - RM.bottom;
+            const rx = (i) => RM.left + (ranked.length <= 1 ? pw / 2 : (i / (ranked.length - 1)) * pw);
+            const ry = (v) => RM.top + ph - v * ph;
+            return (
+              <svg viewBox={`0 0 ${RW} ${RH}`} role="img" aria-label={`${ranked.length} contested ${chamberLabel} districts ordered by Democratic two-party share`}>
+                <rect x={RM.left} width={pw} y={ry(0.5 + PROJECTED_BAND)} height={ry(0.5 - PROJECTED_BAND) - ry(0.5 + PROJECTED_BAND)} fill="#6440a4" opacity="0.09" />
+                {[0, 0.25, 0.5, 0.75, 1].map((t) => (
+                  <g key={t}>
+                    <line x1={RM.left} x2={RM.left + pw} y1={ry(t)} y2={ry(t)} className={t === 0.5 ? 'zero-line' : 'gridline'} />
+                    <text x={RM.left - 8} y={ry(t) + 4} textAnchor="end" className="axis-label">{Math.round(t * 100)}%</text>
+                  </g>
+                ))}
+                {ranked.map((r, i) => (
+                  <circle key={r.district} cx={rx(i)} cy={ry(r.result)} r={r.flipped ? 5.5 : 3.6}
+                    fill={r.winnerParty === 'D' ? PARTY.D : PARTY.R}
+                    stroke={r.flipped ? '#1c1a2b' : 'none'} strokeWidth="1.8">
+                    <title>{`${dc} ${r.district}: ${fmtPct(r.result)} D · ${cleanName(r.winnerName)}${r.flipped ? ' · flipped' : ''}`}</title>
+                  </circle>
+                ))}
+                <text x={RM.left} y={RH - 10} className="axis-label">← most Republican</text>
+                <text x={RM.left + pw} y={RH - 10} textAnchor="end" className="axis-label">most Democratic →</text>
+                <text x={RM.left + pw - 4} y={ry(0.5 + PROJECTED_BAND) - 6} textAnchor="end" className="axis-label">competitive range</text>
+              </svg>
+            );
+          })()}
+        </div>
+        <div className="legend">
+          <span className="legend-item"><i style={{ background: PARTY.D }} /> Democratic winner</span>
+          <span className="legend-item"><i style={{ background: PARTY.R }} /> Republican winner</span>
+          {prevOnSameLines && <span className="legend-hint">Dark ring = seat flipped since {year - 2}</span>}
+        </div>
+      </figure>
+
+      <figure className="chart">
+        <FigureTools
           name={`seats-votes-curve-${chamber}-${leanKey}`}
           title={`${chamberLabel}: seats-votes curve for each map`}
           subtitle={`Share of seats Democrats would win at each statewide vote share (uniform swing on ${lean.label} lean); dot = ${year} actual`}
@@ -438,7 +566,16 @@ export default function ResultsVsLean({ plans, contestsByYear, statewide, ensemb
               <g>
                 <circle cx={cx(0.5)} cy={cy(at50.seatShare)} r="5" fill="#ffffff" stroke="#6440a4" strokeWidth="2" />
                 <text x={cx(0.5) - 10} y={cy(at50.seatShare) - 10} textAnchor="end" className="bar-value">
-                  50-50 vote → {at50.seats} D seats
+                  50-50 vote → {at50.seats} D · {rAt50} R seats
+                </text>
+              </g>
+            )}
+            {parity && (
+              <g>
+                <circle cx={cx(parity.vote)} cy={cy(parity.seatShare)} r="5" fill="#6440a4" />
+                <text x={cx(parity.vote) + 10} y={cy(parity.seatShare) + 18} className="bar-value">
+                  D reach half the seats at {fmtPct(parity.vote)}
+                  {majority && majority.vote !== parity.vote ? `, a majority at ${fmtPct(majority.vote)}` : ''}
                 </text>
               </g>
             )}
@@ -476,6 +613,26 @@ export default function ResultsVsLean({ plans, contestsByYear, statewide, ensemb
           image={false}
         />
         <figcaption>Every district, its lean and its {year} result</figcaption>
+        <div className="chart-toggle" role="group" aria-label="Which districts to list">
+          <span>Show:</span>
+          {[['all', 'All districts'], ['notable', 'Flipped or competitive only']].map(([k, l]) => (
+            <button key={k} type="button" className={tableFilter === k ? 'is-active' : ''} aria-pressed={tableFilter === k} onClick={() => setTableFilter(k)}>
+              {l}
+            </button>
+          ))}
+        </div>
+        <div className="chart-toggle swing-control">
+          <label htmlFor={`swing-${chamber}`}>
+            What-if: move every district <strong>{Math.abs(swingPts)} pts {swingPts > 0 ? 'toward D' : swingPts < 0 ? 'toward R' : ''}</strong> from its lean
+          </label>
+          <input id={`swing-${chamber}`} type="range" min="-15" max="15" step="1" value={swingPts} onChange={(e) => setSwingPts(Number(e.target.value))} />
+          <span>
+            → {whatIf.seatsD} D · {whatIf.seatsR} R ({whatIf.changed.length} seats differ from {year})
+          </span>
+          {swingPts !== 0 && (
+            <button type="button" onClick={() => setSwingPts(0)}>Reset</button>
+          )}
+        </div>
       <div className="table-scroll district-table-scroll">
         <table className="metric-table">
           <caption>
@@ -488,11 +645,15 @@ export default function ResultsVsLean({ plans, contestsByYear, statewide, ensemb
               <th scope="col" className="num">{year} result (D)</th>
               <th scope="col" className="num">Result − lean</th>
               <th scope="col">Winner</th>
+              <th scope="col">Incumbent?</th>
+              {prevOnSameLines && <th scope="col">{year - 2} winner</th>}
               <th scope="col" className="num">Margin</th>
+              <th scope="col">Flipped or competitive?</th>
+              <th scope="col" className="num">What-if ({swingPts > 0 ? '+' : ''}{swingPts} pts)</th>
             </tr>
           </thead>
           <tbody>
-            {rows.map((r) => (
+            {visibleRows.map((r) => (
               <tr key={r.district} className={r.winnerParty && r.leanParty && r.winnerParty !== r.leanParty ? 'is-outside' : ''}>
                 <th scope="row">
                   {dc} {r.district}
@@ -502,9 +663,20 @@ export default function ResultsVsLean({ plans, contestsByYear, statewide, ensemb
                 <td className="num">{r.diff == null ? '—' : `${r.diff > 0 ? '+' : ''}${(r.diff * 100).toFixed(1)}`}</td>
                 <td>
                   {r.winnerParty ? `${r.winnerParty} · ` : ''}
-                  {r.winnerName || '—'}
+                  {cleanName(r.winnerName) || '—'}
                 </td>
+                <td>{r.incumbent == null ? '—' : r.incumbent ? 'Yes' : 'No (open or new)'}</td>
+                {prevOnSameLines && <td>{r.prevParty || '—'}</td>}
                 <td className="num">{r.uncontested || r.marginShare == null ? '—' : fmtPct(r.marginShare)}</td>
+                <td>{r.status || 'No'}</td>
+                <td className="num">
+                  {(() => {
+                    const w = whatIf.by.get(r.district);
+                    if (!w || w.value == null) return '—';
+                    const differs = r.winnerParty && w.party !== r.winnerParty;
+                    return `${fmtPct(w.value)} → ${w.party}${differs ? ' (flip)' : ''}`;
+                  })()}
+                </td>
               </tr>
             ))}
           </tbody>

@@ -184,6 +184,79 @@ export default function Statewide({ statewide, chamberRow, chamberLabel, year, o
           </div>
         )}
       </figure>
+
+      {(() => {
+        // Average of every statewide general-election race in each year (President, Governor, US Senate).
+        const avg = years
+          .map((yr) => {
+            const rs = statewide.filter((d) => d.year === yr && d.type === 'general' && d.total > 0);
+            if (!rs.length) return null;
+            const pd = rs.reduce((s, d) => s + d.pctD, 0) / rs.length;
+            const pr = rs.reduce((s, d) => s + d.pctR, 0) / rs.length;
+            return { year: yr, pctD: pd, pctR: pr, margin: pd - pr, offices: rs.map((d) => d.office).join(' + ') };
+          })
+          .filter(Boolean);
+        if (!avg.length) return null;
+        const ay = scaleLinear([0.34, 0.66], [H - M.bottom, M.top]);
+        const SWING = 0.05;
+        const last = avg[avg.length - 1];
+        const swingYears = avg.filter((a) => Math.abs(a.margin) <= SWING);
+        return (
+          <figure className="chart">
+            <FigureTools
+              name="statewide-average-r-vs-d"
+              title="Is Georgia still a swing state? Republican vs Democratic statewide vote share"
+              subtitle="Average of that year's statewide races (President, Governor, US Senate); shaded years were decided by 5 points or less"
+              data={() =>
+                avg.map((a) => ({
+                  year: a.year,
+                  races_averaged: a.offices,
+                  dem_share: share(a.pctD),
+                  rep_share: share(a.pctR),
+                  margin_d_minus_r_pts: Math.round(a.margin * 1000) / 10,
+                  swing_year: Math.abs(a.margin) <= SWING,
+                }))
+              }
+            />
+            <figcaption>
+              In {last.year} the statewide average margin was {Math.abs(last.margin * 100).toFixed(1)} points toward {last.margin > 0 ? 'Democrats' : 'Republicans'}.
+            </figcaption>
+            <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Republican and Democratic average statewide vote share by year">
+              {swingYears.map((a) => (
+                <rect key={a.year} x={x(a.year) - 16} width="32" y={M.top} height={H - M.bottom - M.top} fill="#6440a4" opacity="0.1" />
+              ))}
+              {[0.35, 0.4, 0.45, 0.5, 0.55, 0.6, 0.65].map((t) => (
+                <g key={t}>
+                  <line x1={M.left} x2={W - M.right} y1={ay(t)} y2={ay(t)} className={t === 0.5 ? 'zero-line' : 'gridline'} />
+                  <text x={M.left - 8} y={ay(t) + 4} textAnchor="end" className="axis-label">{Math.round(t * 100)}%</text>
+                </g>
+              ))}
+              {avg.map((a) => (
+                <text key={a.year} x={x(a.year)} y={H - 8} textAnchor="middle" className="axis-label">{a.year}</text>
+              ))}
+              {[['pctR', PARTY.R, 'GOP'], ['pctD', PARTY.D, 'Dem']].map(([k, c]) => (
+                <g key={k}>
+                  <path d={avg.map((a, i) => `${i ? 'L' : 'M'}${x(a.year)},${ay(a[k])}`).join('')} fill="none" stroke={c} strokeWidth="2.6" />
+                  {avg.map((a) => (
+                    <circle key={a.year} cx={x(a.year)} cy={ay(a[k])} r="3.6" fill={c}>
+                      <title>{`${a.year}: ${fmtPct(a[k])} (${a.offices})`}</title>
+                    </circle>
+                  ))}
+                </g>
+              ))}
+              <line x1={x(last.year) + 10} x2={x(last.year) + 10} y1={ay(last.pctD)} y2={ay(last.pctR)} stroke="#1c1a2b" />
+              <text x={x(last.year) - 6} y={(ay(last.pctD) + ay(last.pctR)) / 2 + 4} textAnchor="end" className="bar-value">
+                {Math.abs(last.margin * 100).toFixed(1)} pt margin
+              </text>
+            </svg>
+            <div className="legend">
+              <span className="legend-item"><i style={{ background: PARTY.R }} /> GOP statewide vote</span>
+              <span className="legend-item"><i style={{ background: PARTY.D }} /> Dem statewide vote</span>
+              <span className="legend-hint">Shaded = swing year (margin 5 pts or less)</span>
+            </div>
+          </figure>
+        );
+      })()}
     </Section>
   );
 }
