@@ -41,7 +41,7 @@ function hemicycle(n) {
   return { seats, dot: Math.min(dot, 0.09) };
 }
 
-function Hemicycle({ title, groups, sub }) {
+export function Hemicycle({ title, groups, sub }) {
   const n = groups.reduce((s, g) => s + g.count, 0);
   const { seats, dot } = useMemo(() => hemicycle(n), [n]);
   const colors = groups.flatMap((g) => Array.from({ length: g.count }, () => g.color));

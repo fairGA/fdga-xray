@@ -711,6 +711,67 @@ ENSEMBLE_METRICS = [
 ]
 
 
+# Per-draw district scores of the same neutral ensembles. Used to answer "what
+# would a neutral map do under the same statewide swing?": every district of
+# every draw moves by the same amount, and we count seats per draw.
+ENSEMBLE_SCORE_FILES = {
+    "state_house": "ensemble/fdga_baseline_benchmarks_2601_house_scores.parquet",
+    "state_senate": "ensemble/fdga_baseline_benchmarks_2601_senate_scores.parquet",
+    "us_house": "ensemble/fdga_baseline_benchmarks_2601_congress_scores.parquet",
+}
+SWING_STEPS = [round(i * 0.005, 3) for i in range(-30, 31)]  # -15 .. +15 points
+
+
+def load_swing_bench(con):
+    """Seat counts of the neutral ensemble under uniform statewide swings.
+
+    For each swing s (in two-party share, -0.15..+0.15) and each draw, count the
+    districts whose composite Democratic two-party share + s exceeds 50%. Report
+    the 5th/25th/50th/75th/95th percentiles across draws, and the share of draws
+    in which Democrats hold a majority, so both directions are visible.
+    """
+    import numpy as np
+
+    out = {}
+    for chamber, rel in ENSEMBLE_SCORE_FILES.items():
+        path = REPO / rel
+        if not path.exists():
+            print(f"  ! ensemble scores missing: {rel}")
+            continue
+        rows = con.sql(
+            f"""SELECT draw, district, dem_2pv FROM read_parquet('{path}')
+                WHERE office = 'composite' AND dem_2pv IS NOT NULL
+                ORDER BY draw, district"""
+        ).fetchnumpy()
+        draws = rows["draw"]
+        uniq, idx = np.unique(draws, return_inverse=True)
+        n_d = int(rows["district"].max())
+        mat = np.full((len(uniq), n_d), np.nan, dtype=np.float32)
+        mat[idx, rows["district"].astype(int) - 1] = rows["dem_2pv"]
+        mat = mat[~np.isnan(mat).any(axis=1)]
+        base = float(mat.mean())
+        pts = []
+        for s in SWING_STEPS:
+            seats = (mat + s > 0.5).sum(axis=1)
+            q = np.percentile(seats, [5, 25, 50, 75, 95])
+            pts.append({
+                "swing": s,
+                "p5": float(q[0]), "p25": float(q[1]), "p50": float(q[2]),
+                "p75": float(q[3]), "p95": float(q[4]),
+                "pDemMajority": round(float((seats * 2 > n_d).mean()), 4),
+                "pRepMajority": round(float(((n_d - seats) * 2 > n_d).mean()), 4),
+            })
+        out[chamber] = {
+            "draws": int(mat.shape[0]),
+            "seats": n_d,
+            "baseDemShare": round(base, 5),
+            "measure": "composite (2018-24 statewide races)",
+            "points": pts,
+        }
+        print(f"  swing bench {chamber}: {mat.shape[0]} draws x {n_d} districts, base {base:.4f}")
+    return out
+
+
 def load_ensemble():
     """Percentile benchmarks from FDGA's neutral-ensemble scorecards.
 
@@ -1455,6 +1516,7 @@ def main() -> None:
         "plans": load_plans(),
         "plan_pairs": load_plan_pairs(),
         "ensemble": load_ensemble(),
+        "swing_bench": load_swing_bench(con),
         "sources": MAP_SOURCES,
         "counties": load_counties(),
         "precincts": load_precincts(),

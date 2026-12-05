@@ -16,6 +16,7 @@ import ResultsVsLean from './components/ResultsVsLean';
 import VoterChoice from './components/VoterChoice';
 import SeatMix from './components/SeatMix';
 import BallotChoice from './components/BallotChoice';
+import WaveRisk from './components/WaveRisk';
 import PrecinctXray from './components/PrecinctXray';
 import Notes from './components/Notes';
 import { loadStory, nearestKey } from './lib/data';
@@ -331,6 +332,7 @@ export default function App() {
           ['voter-choice', '06b', 'Voter choice'],
           ['seat-mix', '06c', 'Seating charts'],
           ['ballot-choice', '06d', 'General Assembly'],
+          ['wave-risk', '06e', 'Other way'],
           ['precincts', '07', 'Precinct X-Ray'],
           ['notes', '08', 'Method'],
         ].map(([id, n, label]) => (
@@ -450,6 +452,15 @@ export default function App() {
           year={year}
         />
         <BallotChoice contests={story.contests} statewide={story.statewide} year={year} />
+        <WaveRisk
+          plans={story.plans?.[chamberMeta.key]}
+          contestsByYear={contestYears}
+          statewide={story.statewide}
+          swingBench={story.swing_bench?.[chamberMeta.key]}
+          chamber={chamberMeta.key}
+          chamberLabel={chamberMeta.label}
+          year={year}
+        />
 
         <PrecinctXray
           precincts={story.precincts}
