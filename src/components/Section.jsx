@@ -7,8 +7,8 @@ import { SECTION_CODE } from '../lib/sections';
  * The step code (A01, B02...) comes from the table of contents in lib/sections,
  * so the page order and the numbering never drift apart.
  */
-export default function Section({ id, step, kicker, title, lede, children, footer, aside }) {
-  const code = SECTION_CODE[id] || step;
+export default function Section({ id, kicker, title, lede, children, footer, aside }) {
+  const code = SECTION_CODE[id];
   return (
     <section className="story-card" id={id} aria-labelledby={`${id}-title`}>
       <div className="story-head">

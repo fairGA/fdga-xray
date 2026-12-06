@@ -35,7 +35,7 @@ const SIGNALS = [
 ];
 
 /**
- * Section 03b — every catalogued plan scored on one basis.
+ * Section C03 — every catalogued plan scored on one basis.
  *
  * The 2022 FDGA / Princeton Gerrymandering Project evaluation compared four
  * maps side by side: the previous map, the enacted map, the Democratic caucus
@@ -68,7 +68,7 @@ export default function PlanCompare({ plans, planPairs, ensemble, chamberLabel }
 
   if (!list.length) {
     return (
-      <Section id="plans" step="03b" kicker="Plan comparison" title="No alternative plans on file">
+      <Section id="plans" kicker="Plan comparison" title="No alternative plans on file">
         <p className="empty">The plan catalogue has no entries for this chamber.</p>
       </Section>
     );
@@ -100,14 +100,11 @@ export default function PlanCompare({ plans, planPairs, ensemble, chamberLabel }
   const yTicks = [];
   for (let t = Math.ceil(lo * 20) / 20; t <= hi + 1e-9; t += 0.1) yTicks.push(Math.round(t * 100) / 100);
 
-  const headline = dem && enacted21
-    ? `The Democratic proposal would have produced ${seats(dem)} D seats; the enacted map produced ${seats(enacted21)}`
-    : `${list.length} maps, one set of voters`;
+  const headline = `${list.length} maps, one set of voters`;
 
   return (
     <Section
       id="plans"
-      step="03b"
       kicker={`Plan comparison · ${chamberLabel}`}
       title={headline}
       lede={`Every ${chamberLabel.toLowerCase()} map on file in the FDP catalogue, scored on the same precinct vote file: the ${prior ? prior.label.replace(/^GA .* — /, '') : 'previous map'}, the 2021 enacted map, the competing proposals, the court's remedial plans and the map in force now. Same voters throughout — the only thing that changes is the lines. Seats and competitiveness are counted on the ${SIGNALS.find((s) => s.key === signal)?.label}.`}
@@ -118,9 +115,9 @@ export default function PlanCompare({ plans, planPairs, ensemble, chamberLabel }
             <dl className="index-list">
               {enacted21 && (
                 <div>
-                  <dt>Enacted 2021 seats D</dt>
+                  <dt>Enacted 2021 seats</dt>
                   <dd>
-                    <strong>{seats(enacted21)}</strong> of {enacted21.seats}
+                    <strong>{seats(enacted21)}</strong> D · <strong>{enacted21.seats - seats(enacted21)}</strong> R
                   </dd>
                 </div>
               )}
@@ -128,7 +125,7 @@ export default function PlanCompare({ plans, planPairs, ensemble, chamberLabel }
                 <div>
                   <dt>Democratic proposal</dt>
                   <dd>
-                    <strong>{seats(dem)}</strong> seats D
+                    <strong>{seats(dem)}</strong> D · <strong>{dem.seats - seats(dem)}</strong> R
                   </dd>
                 </div>
               )}
@@ -136,7 +133,7 @@ export default function PlanCompare({ plans, planPairs, ensemble, chamberLabel }
                 <div>
                   <dt>Previous map</dt>
                   <dd>
-                    <strong>{seats(prior)}</strong> seats D
+                    <strong>{seats(prior)}</strong> D · <strong>{prior.seats - seats(prior)}</strong> R
                   </dd>
                 </div>
               )}
@@ -144,7 +141,7 @@ export default function PlanCompare({ plans, planPairs, ensemble, chamberLabel }
                 <div>
                   <dt>Neutral-ensemble median</dt>
                   <dd>
-                    <strong>{Math.round(neutralMedian.p50)}</strong> seats D
+                    <strong>{Math.round(neutralMedian.p50)}</strong> D · <strong>{current.seats - Math.round(neutralMedian.p50)}</strong> R
                   </dd>
                 </div>
               )}
@@ -270,7 +267,7 @@ export default function PlanCompare({ plans, planPairs, ensemble, chamberLabel }
                   onMouseLeave={() => setFocus(null)}
                 >
                   <title>
-                    {`${l.label}: ${seats(list.find((p) => p.id === l.id))} Democratic seats, ` +
+                    {`${l.label}: ${seats(list.find((p) => p.id === l.id))} D · ${list.find((p) => p.id === l.id).seats - seats(list.find((p) => p.id === l.id))} R seats, ` +
                       `${comp(list.find((p) => p.id === l.id))} competitive (${SIGNALS.find((s) => s.key === signal)?.label})`}
                   </title>
                 </polyline>
@@ -319,7 +316,7 @@ export default function PlanCompare({ plans, planPairs, ensemble, chamberLabel }
           <thead>
             <tr>
               <th scope="col">Plan</th>
-              <th scope="col" className="num">Seats D</th>
+              <th scope="col" className="num">Seats D · R</th>
               <th scope="col" className="num">Competitive</th>
               <th scope="col" className="num">Median lean</th>
               <th scope="col" className="num">Black-majority</th>
@@ -357,7 +354,7 @@ export default function PlanCompare({ plans, planPairs, ensemble, chamberLabel }
                       {BILL_OF[p.id] ? ` · ${BILL_OF[p.id]}` : ''} · {p.seats} districts
                     </span>
                   </th>
-                  <td className="num">{seats(p) ?? '—'}</td>
+                  <td className="num">{seats(p) == null ? '—' : `${seats(p)} · ${p.seats - seats(p)}`}</td>
                   <td className="num">{comp(p) ?? '—'}</td>
                   <td className="num">{fmtPct(sig(p).median)}</td>
                   <td className="num">{p.representation.blackMajority}</td>
@@ -398,7 +395,7 @@ export default function PlanCompare({ plans, planPairs, ensemble, chamberLabel }
         Read across a row for one map&rsquo;s whole fairness profile; read down a column to see what
         the choice of map was worth. On the {SIGNALS.find((s) => s.key === signal)?.label}, the{' '}
         {list.length} plans on file span {Math.min(...list.map((p) => seats(p) ?? Infinity))} to{' '}
-        {Math.max(...list.map((p) => seats(p) ?? -Infinity))} Democratic seats and{' '}
+        {Math.max(...list.map((p) => seats(p) ?? -Infinity))} Democratic-leaning seats (the rest lean Republican) and{' '}
         {Math.min(...list.map((p) => comp(p) ?? Infinity))} to{' '}
         {Math.max(...list.map((p) => comp(p) ?? -Infinity))} competitive seats — the same voters in
         every column. Competitive-seat counts differ between this table and section D02 because this

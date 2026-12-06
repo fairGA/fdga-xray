@@ -20,7 +20,7 @@ function bucket(c) {
 }
 
 /**
- * Section 06d: chamber-independent view of voter choice. The General Assembly
+ * Section B02: chamber-independent view of voter choice. The General Assembly
  * as a whole (House + Senate) over time, and, for one year, how many votes were
  * cast in races where the outcome was never in doubt.
  */
@@ -99,7 +99,6 @@ export default function BallotChoice({ contests, statewide, year }) {
   return (
     <Section
       id="ballot-choice"
-      step="06d"
       kicker={`General Assembly · ${sel.year}`}
       title={`${sel.uncontested} of ${sel.total} General Assembly seats were uncontested in ${sel.year}; ${sel.close} were competitive`}
       lede={`${legisTotal ? `${fmtPct(legisShare('uncontested'), 0)} of the votes cast for the legislature in ${year} went to races with only one candidate, and ${fmtPct(legisShare('close'), 0)} to competitive races. ` : ''}${dropoff != null && dropoff > 0 ? `${fmtCompact(dropoff)} fewer votes were cast for State House than for ${top.race} (${fmtPct(dropoff / top.total, 0)}).` : ''}${sel.incWon != null ? ` Incumbents won ${sel.incWon} seats; ${sel.newMembers} winners were not incumbents.` : ''}`}

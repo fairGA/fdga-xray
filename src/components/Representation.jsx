@@ -47,7 +47,7 @@ const ROWS = [
 const CAT_FILL = { majority: '#4c2b86', influence: '#a05a7e', other: '#cdc7dd' };
 
 /**
- * Section 04b — minority representation.
+ * Section D03 — minority representation.
  *
  * The second of the three fairness tests in FDGA's 2022 evaluation of the
  * enacted maps: does the map reflect Georgia's diversity and comply with the
@@ -96,7 +96,6 @@ export default function Representation({ effect, ensemble, stateVap, chamberLabe
     return (
       <Section
         id="representation"
-        step="04b"
         kicker="Representation"
         title="No district demographics for this chamber"
       >
@@ -159,7 +158,6 @@ export default function Representation({ effect, ensemble, stateVap, chamberLabe
   return (
     <Section
       id="representation"
-      step="04b"
       kicker={`Representation · ${chamberLabel}`}
       title={
         crossed.length

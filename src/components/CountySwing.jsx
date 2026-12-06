@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react';
 import Section from './Section';
 import FigureTools from './FigureTools';
+import PartyMark from './PartyMark';
 import { countyShifts, resolveCountyComparison } from '../lib/data';
 import { countyShiftRows } from '../lib/tabular';
 
@@ -14,9 +15,24 @@ function niceMax(v) {
 
 const BLUE = '#1f4bae';
 const RED = '#db1623';
+/** Colour for a county that did not move, so zero belongs to neither party. */
+const FLAT = '#726d89';
 
 /**
- * Section 02a — county-level vote swing, as a three-column lollipop chart.
+ * A shift as an unsigned size plus the party it moved toward, e.g. "2.3 D".
+ * Neither direction is written as a negative number.
+ *
+ * @param {number} shift change in the Democratic two-party share (shares)
+ * @returns {string} label for the row
+ */
+function shiftLabel(shift) {
+  const pts = Math.abs(shift * 100).toFixed(1);
+  if (pts === '0.0') return pts;
+  return `${pts} ${shift > 0 ? 'D' : 'R'}`;
+}
+
+/**
+ * Section A02 — county-level vote swing, as a three-column lollipop chart.
  *
  * Every county gets one row: the dot sits on a signed axis centred at zero,
  * blue toward Democrats, red toward Republicans; the county's shift in points
@@ -55,7 +71,7 @@ export default function CountySwing({ countyGeoJSON, countyVotes, electionKey, y
 
   if (!comparison) {
     return (
-      <Section id="county-swing" step="02a" kicker="County swings" title="No prior election for comparison">
+      <Section id="county-swing" kicker="County swings" title="No prior election for comparison">
         <p className="empty">
           Choose an election year with a previous cycle available to see county-level vote shifts.
         </p>
@@ -65,7 +81,7 @@ export default function CountySwing({ countyGeoJSON, countyVotes, electionKey, y
 
   if (arrows.length === 0) {
     return (
-      <Section id="county-swing" step="02a" kicker="County swings" title="Data not available for this comparison">
+      <Section id="county-swing" kicker="County swings" title="Data not available for this comparison">
         <p className="empty">
           Swing data unavailable for {comparison.prev} → {comparison.curr}.
         </p>
@@ -78,10 +94,9 @@ export default function CountySwing({ countyGeoJSON, countyVotes, electionKey, y
   return (
     <Section
       id="county-swing"
-      step="02a"
       kicker="County swings"
       title={`County-level vote shifts: ${comparison.prev} → ${comparison.curr}`}
-      lede={`Each row is one county: the dot shows how far its Democratic share moved between ${comparison.prev} and ${comparison.curr} — blue toward Democrats, red toward Republicans. Counties are sorted by the size of the shift, largest first (left column), and every one of the ${arrows.length} counties is shown.`}
+      lede={`Each row is one county: the mark shows how far its two-party vote moved between ${comparison.prev} and ${comparison.curr} — left with a square toward Republicans, right with a circle toward Democrats. Counties are sorted by the size of the shift, largest first (left column), and every one of the ${arrows.length} counties is shown.`}
     >
       <figure className="chart">
         <FigureTools
@@ -99,16 +114,16 @@ export default function CountySwing({ countyGeoJSON, countyVotes, electionKey, y
           >
             {/* legend */}
             <g transform={`translate(${M.left}, 20)`}>
-              <circle cx="5" cy="-3" r="4" fill={BLUE} />
+              <PartyMark party="R" x={5} y={-3} r={4} fill={RED} />
               <text x="15" y="0" className="axis-label" fontSize="11">
-                shift toward Democrats
+                shift toward Republicans (left)
               </text>
-              <circle cx="185" cy="-3" r="4" fill={RED} />
-              <text x="195" y="0" className="axis-label" fontSize="11">
-                shift toward Republicans
+              <PartyMark party="D" x={205} y={-3} r={4} fill={BLUE} />
+              <text x="215" y="0" className="axis-label" fontSize="11">
+                shift toward Democrats (right)
               </text>
-              <text x="375" y="0" className="axis-label" fontSize="11" fill="#726d89">
-                axis: change in the Democratic two-party share, percentage points
+              <text x="420" y="0" className="axis-label" fontSize="11" fill="#726d89">
+                axis: size of the change in two-party share, percentage points
               </text>
             </g>
 
@@ -145,17 +160,18 @@ export default function CountySwing({ countyGeoJSON, countyVotes, electionKey, y
                   {rows.map((a, i) => {
                     const yc = M.top + i * rowH + rowH / 2 + 1;
                     const dx = xScale(a.shift);
-                    const color = a.shift >= 0 ? BLUE : RED;
+                    const flat = shiftLabel(a.shift) === '0.0';
+                    const color = flat ? FLAT : a.shift > 0 ? BLUE : RED;
                     const tipX = zeroX + dx;
                     return (
                       <g key={a.county}>
                         <title>
-                          {`${a.county} County: ${a.shift >= 0 ? '+' : ''}${(a.shift * 100).toFixed(1)} pts ` +
+                          {`${a.county} County: ${shiftLabel(a.shift)} pts ` +
                             `(${comparison.prev}: ${(a.prevPct * 100).toFixed(1)}% D → ` +
                             `${comparison.curr}: ${(a.currPct * 100).toFixed(1)}% D)`}
                         </title>
                         <line x1={zeroX} x2={tipX} y1={yc} y2={yc} stroke={color} strokeWidth="1.4" opacity="0.75" />
-                        <circle cx={tipX} cy={yc} r="3.1" fill={color} />
+                        <PartyMark party={a.shift >= 0 ? 'D' : 'R'} x={tipX} y={yc} r={3.1} fill={color} />
                         <text
                           x={x0 + labelW}
                           y={yc + 3.5}
@@ -175,7 +191,7 @@ export default function CountySwing({ countyGeoJSON, countyVotes, electionKey, y
                           fontWeight="600"
                           fill={color}
                         >
-                          {`${a.shift >= 0 ? '+' : ''}${(a.shift * 100).toFixed(1)}`}
+                          {shiftLabel(a.shift)}
                         </text>
                       </g>
                     );
@@ -190,7 +206,7 @@ export default function CountySwing({ countyGeoJSON, countyVotes, electionKey, y
                       textAnchor="middle"
                       className="axis-label"
                     >
-                      {t > 0 ? `+${t}` : t}
+                      {Math.abs(t * 100)}
                     </text>
                   ))}
                 </g>

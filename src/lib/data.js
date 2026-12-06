@@ -35,12 +35,6 @@ export const ELECTION_OPTION_LABELS = {
 };
 
 /**
- * First election year whose results are not yet certified (GA SOS).
- * Shown as "(unofficial)" in the year dropdown.
- */
-export const UNOFFICIAL_FROM_YEAR = 2026;
-
-/**
  * Align the bundle's meta labels/ordering with the fdex dropdown naming.
  * @param {object} meta story bundle meta
  * @returns {object} the same meta, relabelled in place
@@ -61,6 +55,43 @@ export function applyConsistentNaming(meta) {
 }
 
 /**
+ * Restate statewide and chamber vote shares as two-party shares. The data
+ * platform emits them as shares of all votes, while every label in the story
+ * says "two-party". Rows without seat counts keep a null gap.
+ *
+ * @param {object} data story bundle
+ * @returns {object} the same bundle, restated in place
+ */
+export function applyTwoPartyShares(data) {
+  for (const r of data.statewide || []) {
+    const major = r.d + r.r;
+    if (!major) continue;
+    r.pctD = r.d / major;
+    r.pctR = r.r / major;
+  }
+  for (const r of data.chamber_year || []) {
+    const major = r.votesD + r.votesR;
+    if (!major) continue;
+    r.pctVotesD = r.votesD / major;
+    r.pctVotesR = r.votesR / major;
+    r.gapR = r.pctSeatsR == null ? null : r.pctSeatsR - r.pctVotesR;
+  }
+  return data;
+}
+
+/**
+ * A seat-minus-vote gap as an unsigned size plus the party it favours.
+ *
+ * @param {number|null} gapR Republican seat share minus Republican vote share
+ * @returns {string} e.g. "0.6 pts R", or a dash when seats are unknown
+ */
+export function fmtGap(gapR) {
+  if (gapR == null || Number.isNaN(gapR)) return '—';
+  const pts = Math.abs(gapR * 100).toFixed(1);
+  return pts === '0.0' ? '0.0 pts' : `${pts} pts ${gapR > 0 ? 'R' : 'D'}`;
+}
+
+/**
  * Fetch the pre-built story bundle.
  * @returns {Promise<object>} story bundle
  */
@@ -69,6 +100,7 @@ export async function loadStory() {
   if (!res.ok) throw new Error(`Could not load story data (${res.status})`);
   const data = await res.json();
   applyConsistentNaming(data.meta);
+  applyTwoPartyShares(data);
   return data;
 }
 

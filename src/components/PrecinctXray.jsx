@@ -1,6 +1,8 @@
 import React, { useMemo, useState } from 'react';
+import useMapZoom from '../lib/useMapZoom';
 import Section from './Section';
 import FigureTools from './FigureTools';
+import PartyMark from './PartyMark';
 import { share } from '../lib/tabular';
 import {
   featureBounds,
@@ -15,7 +17,7 @@ import {
 } from '../lib/data';
 
 /**
- * Section 5 — the drill-down. State → county → precinct, with a dot map,
+ * Section E01 — the drill-down. State → county → precinct, with a dot map,
  * searchable tables and a precinct fact card.
  */
 export default function PrecinctXray({
@@ -60,14 +62,17 @@ export default function PrecinctXray({
   const countyStats = useMemo(() => {
     const pool = selectedCounty ? scoped : precincts;
     const turnout = pool.reduce((s, p) => s + (p.turnout || 0), 0);
-    const lean = pool.reduce((s, p) => s + (p.pct[election] || 0) * (p.turnout || 0), 0);
+    // Precincts with no value for this election stay out of the weighted lean.
+    const scored = pool.filter((p) => p.pct[election] != null);
+    const scoredTurnout = scored.reduce((s, p) => s + (p.turnout || 0), 0);
+    const lean = scored.reduce((s, p) => s + p.pct[election] * (p.turnout || 0), 0);
     const vap = pool.reduce((s, p) => s + (p.vap || 0), 0);
     const bvap = pool.reduce((s, p) => s + (p.bvapBlack || 0), 0);
     return {
       turnout,
       vap,
       bvapShare: vap ? bvap / vap : null,
-      lean: turnout ? lean / turnout : null,
+      lean: scoredTurnout ? lean / scoredTurnout : null,
       count: pool.length,
     };
   }, [scoped, precincts, selectedCounty, election]);
@@ -98,8 +103,6 @@ export default function PrecinctXray({
     return { W: w, H: Math.min(960, Math.max(380, h)) };
   }, [bounds]);
 
-  const precincViewBox = `0 0 ${W} ${H}`;
-
   const project = useMemo(() => makeProjection(W - 30, H - 30, bounds), [W, H, bounds]);
 
   const countyPaths = useMemo(
@@ -114,6 +117,10 @@ export default function PrecinctXray({
       })),
     [countyFeats, project],
   );
+
+  const { zoom, viewBox, zoomBy, focusOn, reset, panHandlers } = useMapZoom(W, H, selectedCounty);
+  // Marks shrink as the map zooms in, so crowded precincts pull apart.
+  const markScale = 1 / zoom ** 0.85;
 
   const maxTurnout = useMemo(
     () => Math.max(100, ...scoped.map((p) => p.turnout || 0)),
@@ -141,7 +148,6 @@ export default function PrecinctXray({
   return (
     <Section
       id="precincts"
-      step="07"
       kicker="All the way down"
       title={countyName ? `Inside ${countyName} County` : 'Every precinct in Georgia'}
       lede={
@@ -255,8 +261,33 @@ export default function PrecinctXray({
             })
           }
         />
+        <div className="chart-toggle" role="group" aria-label="Map zoom">
+          <button type="button" onClick={() => zoomBy(1.6)}>
+            Zoom in
+          </button>
+          <button type="button" onClick={() => zoomBy(1 / 1.6)} disabled={zoom === 1}>
+            Zoom out
+          </button>
+          {!selectedCounty && (
+            <button
+              type="button"
+              onClick={() => {
+                const [x, y] = project(-84.39, 33.78);
+                focusOn(x + 15, y + 15, 5);
+              }}
+            >
+              Metro Atlanta
+            </button>
+          )}
+          <button type="button" onClick={reset} disabled={zoom === 1}>
+            Reset
+          </button>
+          <span className="legend-hint">Drag to move when zoomed</span>
+        </div>
         <svg
-          viewBox={precincViewBox}
+          viewBox={viewBox}
+          {...panHandlers}
+          style={zoom > 1 ? { cursor: 'grab', touchAction: 'none' } : undefined}
           role="img"
           aria-label={
             selectedCounty
@@ -268,15 +299,18 @@ export default function PrecinctXray({
             <path
               key={c.fips}
               d={c.d}
+              vectorEffect="non-scaling-stroke"
               className={`county-outline ${selectedCounty === c.fips ? 'is-strong' : ''}`}
             />
           ))}
           {points.map(({ p, x, y }) => (
-            <circle
+            <PartyMark
               key={p.geoid}
-              cx={x}
-              cy={y}
-              r={rScale(p.turnout || 0)}
+              party={p.pct[election] != null && p.pct[election] < 0.5 ? 'R' : 'D'}
+              x={x}
+              y={y}
+              r={rScale(p.turnout || 0) * markScale}
+              vectorEffect="non-scaling-stroke"
               fill={leanColor(p.pct[election])}
               className={`precinct-dot ${selectedPrecinct === p.geoid ? 'is-selected' : ''}`}
               tabIndex={0}
@@ -308,6 +342,7 @@ export default function PrecinctXray({
           <span>R 75%</span>
           <i className="legend-ramp" />
           <span>75% D</span>
+          <span>● Democratic majority · ■ Republican majority · grey = no data</span>
         </div>
       </figure>
 
@@ -348,6 +383,7 @@ export default function PrecinctXray({
               <h3>{selected.name || selected.geoid}</h3>
               <p className="geoid">GEOID {selected.geoid}</p>
 
+              {selected.pct[election] != null ? (
               <div className="vote-split">
                 <div
                   className="vote-half"
@@ -362,6 +398,9 @@ export default function PrecinctXray({
                   {(1 - (selected.pct[election] || 0)) > 0.15 ? fmtPct(1 - (selected.pct[election] || 0)) : ''}
                 </div>
               </div>
+              ) : (
+                <p className="empty">No {electionLabel} value for this precinct.</p>
+              )}
               <p className="micro-note">{electionLabel} two-party share</p>
 
               <dl className="mini-stats">
@@ -394,7 +433,7 @@ export default function PrecinctXray({
                 <div>
                   <dt>Vs. {selectedCounty ? 'county' : 'state'} lean</dt>
                   <dd>
-                    {fmtPts((selected.pct[election] || 0) - (countyStats.lean || 0))}
+                    {selected.pct[election] == null ? '—' : fmtPts(selected.pct[election] - (countyStats.lean || 0))}
                   </dd>
                 </div>
               </dl>

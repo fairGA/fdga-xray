@@ -125,7 +125,7 @@ function DistrictGrid({ rows, dc, year, chamber, chamberLabel }) {
 }
 
 /**
- * Section D01 (was 06e): "it could have gone the other way". The same lines, the same
+ * Section D01: "it could have gone the other way". The same lines, the same
  * voters, the year's swing reversed. Written for any majority: whichever party
  * won the year, it shows how the map would treat them in the opposite wave, and
  * how a neutral map would treat both sides under the same swings.
@@ -236,7 +236,6 @@ export default function WaveRisk({ plans, contestsByYear, statewide, swingBench,
     return (
       <Section
         id="wave-risk"
-        step="06e"
         kicker={`Could have gone the other way · ${chamberLabel}`}
         title={`Pick ${CURRENT_LINES_FROM} or later to test the current lines against a reversed wave`}
       />
@@ -249,7 +248,7 @@ export default function WaveRisk({ plans, contestsByYear, statewide, swingBench,
   const mirrorWinnerSeats = winner === 'D' ? m.mirrorD : m.n - m.mirrorD;
   const swingDir = m.swing > 0 ? 'toward Democrats' : 'toward Republicans';
   const title = Math.abs(m.swing) < 0.01
-    ? `${year} voted close to the 2018-24 average statewide, so there is little swing to reverse; 2026 shows the effect`
+    ? `${year} matched the 2018-24 statewide average; reversing each district’s own swing changes ${m.lostUnderMirror.length} ${m.lostUnderMirror.length === 1 ? 'seat' : 'seats'}`
     : winner
     ? `If ${year}'s ${pts(m.swing)} swing had run the other way, ${partyName(winner)} would hold ${mirrorWinnerSeats} of ${m.n} ${chamberLabel} seats instead of ${winner === 'D' ? m.seatsD : m.n - m.seatsD}`
     : `${chamberLabel}: what a reversed ${year} swing would do`;
@@ -273,6 +272,8 @@ export default function WaveRisk({ plans, contestsByYear, statewide, swingBench,
 
   const step = (arr, X, Y, key) => arr.map((p, i) => `${i ? 'L' : 'M'}${X(p.swing ?? p.x)},${Y(p[key])}`).join('');
   const half = m.n / 2;
+  /** Both parties' seats as "D–R" from a Democratic seat count. */
+  const split = (d) => (d == null ? '—' : `${Math.round(d)}–${m.n - Math.round(d)}`);
 
   const tableRows = () =>
     m.rows.map((r) => ({
@@ -294,10 +295,9 @@ export default function WaveRisk({ plans, contestsByYear, statewide, swingBench,
   return (
     <Section
       id="wave-risk"
-      step="06e"
       kicker={`Could have gone the other way · ${chamberLabel} · ${year}`}
       title={title}
-      lede={`Statewide, ${year} moved ${pts(m.swing)} ${swingDir} compared with the 2018-24 average (${fmtPct(m.base)} → ${fmtPct(m.now)} Democratic, two-party). Same lines, same voters, the swing reversed: ${m.lostUnderMirror.length} seats change hands${winner ? `, and ${partyName(winner)} ${mirrorWinnerSeats * 2 > m.n ? 'keep' : 'lose'} the majority` : ''}. Maps drawn to lock in an advantage cut both ways: they decide who is exposed when the next wave runs against them.`}
+      lede={`Statewide, ${year} ${Math.abs(m.swing) < 0.001 ? 'did not move' : `moved ${pts(m.swing)} ${swingDir}`} compared with the 2018-24 average (${fmtPct(m.base)} → ${fmtPct(m.now)} Democratic, two-party). Same lines, same voters, the swing reversed: ${m.lostUnderMirror.length} seats change hands${winner ? `, and ${partyName(winner)} ${mirrorWinnerSeats * 2 > m.n ? 'keep' : 'lose'} the majority` : ''}. District lines affect which seats are exposed when a swing runs against either party.`}
       footer={`Mirror swing: a contested district's ${year} result moved by its own swing from its 2018-24 lean, in the opposite direction (mirror = 2 × lean − result). Uncontested districts, which have no ${year} result, use the statewide swing. Statewide swing = average two-party share of ${year}'s statewide races minus the 2018-24 average. Neutral maps: ${insurance?.draws?.toLocaleString() || 'the'} ReCom draws scored on the same composite and shifted uniformly; both maps are aligned on the average district's Democratic share. Estimates, not forecasts: candidates, turnout and incumbency would also change.`}
     >
       <figure className="chart">
@@ -460,7 +460,7 @@ export default function WaveRisk({ plans, contestsByYear, statewide, swingBench,
             }
           />
           <figcaption>
-            {`At ${year}'s vote the current map gives Democrats ${insurance.now.enacted} seats and neutral maps a median of ${Math.round(insurance.now.bench?.p50 ?? NaN)}; at the mirror-image vote, ${insurance.mirror.enacted} vs ${Math.round(insurance.mirror.bench?.p50 ?? NaN)}. At a 50-50 vote: ${insurance.even.enacted} vs ${Math.round(insurance.even.bench?.p50 ?? NaN)} (of ${m.n}).`}
+            {`Seats as D–R, current map vs neutral-map median. At ${year}'s vote: ${split(insurance.now.enacted)} vs ${split(insurance.now.bench?.p50)}; at the mirror-image vote: ${split(insurance.mirror.enacted)} vs ${split(insurance.mirror.bench?.p50)}; at 50-50: ${split(insurance.even.enacted)} vs ${split(insurance.even.bench?.p50)}.`}
           </figcaption>
           <div className="chart-scroll">
             <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Democratic seats by statewide vote share under the current ${chamberLabel} map and neutral maps`}>

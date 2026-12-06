@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import Section from './Section';
 import FigureTools from './FigureTools';
+import PartyMark from './PartyMark';
 import { contestRows } from '../lib/tabular';
 import { fmtInt, fmtPct, PARTY } from '../lib/data';
 
@@ -8,10 +9,10 @@ import { fmtInt, fmtPct, PARTY } from '../lib/data';
 const PREFIX = { state_house: 'HD', state_senate: 'SD', us_house: 'CD' };
 
 /**
- * Section 03a — Partisan River / Competitive Landscape.
+ * Section C02 — Partisan River / Competitive Landscape.
  *
- * One dot per contested district, ordered left (most Democratic) to right
- * (most Republican) by its two-party Democratic share, with the connecting
+ * One dot per contested district, ordered left (most Republican) to right
+ * (most Democratic) by its two-party Democratic share, with the connecting
  * line forming the "river". The shaded band is the competitive range
  * (45–55% Democratic). Uncontested seats carry no two-party share and are
  * counted separately below the chart instead of being plotted at 0% or 100%.
@@ -51,7 +52,6 @@ export default function PartisanRiver({ contests, chamber, year, chamberLabel })
     return (
       <Section
         id="partisan-river"
-        step="03a"
         kicker="Competitive landscape"
         title="No district data available for this selection"
         lede="Select a year and chamber with district-level data to view the competitive landscape."
@@ -75,7 +75,7 @@ export default function PartisanRiver({ contests, chamber, year, chamberLabel })
   const bandTop = yScale(competitiveMax);
   const bandBottom = yScale(competitiveMin);
 
-  const demWins = districts.filter((d) => d.emWon).length;
+  const demWins = districts.filter((d) => d.demWon).length;
   const repWins = districts.length - demWins;
   const inBand = districts.filter((d) => d.demShare >= competitiveMin && d.demShare <= competitiveMax).length;
   const within5 = districts.filter((d) => (d.margin || 0) < 0.05).length;
@@ -86,10 +86,9 @@ export default function PartisanRiver({ contests, chamber, year, chamberLabel })
   return (
     <Section
       id="partisan-river"
-      step="03a"
       kicker="Competitive landscape"
       title={`How competitive are ${chamberLabel.toLowerCase()} districts?`}
-      lede={`Each dot is one of the ${districts.length} contested ${chamberLabel.toLowerCase()} seats in ${year}, ordered left to right from most Democratic to most Republican by two-party vote share. The shaded band is the competitive range (45–55% Democratic), where a district could plausibly swing either way; the connecting line is the partisan "river" across the chamber.`}
+      lede={`Each dot is one of the ${districts.length} contested ${chamberLabel.toLowerCase()} seats in ${year}, ordered left to right from most Republican to most Democratic by two-party vote share. The shaded band is the competitive range (45–55% Democratic), where a district could plausibly swing either way; the connecting line is the partisan "river" across the chamber.`}
       aside={
         <div className="aside-block">
           <p className="aside-title">The landscape in numbers</p>
@@ -188,9 +187,10 @@ export default function PartisanRiver({ contests, chamber, year, chamberLabel })
                     {`${dc} ${String(Number(d.id))}: ${fmtPct(d.demShare)} Democratic` +
                       `${d.winnerName ? ` — ${d.winnerName}` : ''} (${d.demWon ? 'D' : 'R'} win, margin ${fmtPct(d.margin)})`}
                   </title>
-                  <circle
-                    cx={xScale(i)}
-                    cy={yScale(d.demShare)}
+                  <PartyMark
+                    party={d.demWon ? 'D' : 'R'}
+                    x={xScale(i)}
+                    y={yScale(d.demShare)}
                     r={inComp ? 5 : 4}
                     fill={d.demWon ? PARTY.D : PARTY.R}
                     stroke={inComp || isPinned ? '#7d3169' : '#ffffff'}
@@ -252,10 +252,10 @@ export default function PartisanRiver({ contests, chamber, year, chamberLabel })
             <line x1={M.left} x2={M.left} y1={M.top} y2={M.top + plotH} className="axis-line" />
             <line x1={M.left} x2={M.left + plotW} y1={M.top + plotH} y2={M.top + plotH} className="axis-line" />
             <text x={M.left} y={H - 30} className="axis-label">
-              ← most Democratic
+              ← most Republican
             </text>
             <text x={M.left + plotW} y={H - 30} textAnchor="end" className="axis-label">
-              most Republican →
+              most Democratic →
             </text>
             <text x={M.left + plotW / 2} y={H - 12} textAnchor="middle" className="axis-label" fontSize="11">
               {districts.length} contested districts, ordered by Democratic two-party share
@@ -283,7 +283,7 @@ export default function PartisanRiver({ contests, chamber, year, chamberLabel })
             <i style={{ background: PARTY.D, height: 9, width: 9, borderRadius: '50%' }} /> Democratic winner
           </span>
           <span className="legend-item">
-            <i style={{ background: PARTY.R, height: 9, width: 9, borderRadius: '50%' }} /> Republican winner
+            <i style={{ background: PARTY.R, height: 9, width: 9, borderRadius: 0 }} /> Republican winner
           </span>
           <span className="legend-item">
             <i style={{ background: 'transparent', border: '1.6px solid #7d3169', height: 9, width: 9, borderRadius: '50%' }} />{' '}

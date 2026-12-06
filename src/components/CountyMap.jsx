@@ -13,7 +13,7 @@ import {
 } from '../lib/data';
 
 /**
- * Section 3 — the county map. Choropleth of the selected chamber's county-level
+ * Section A04 — the county map. Choropleth of the selected chamber's county-level
  * two-party share (or the multi-election composite when a chamber result is not
  * available), clickable to drill into precincts.
  */
@@ -81,12 +81,11 @@ export default function CountyMap({
   return (
     <Section
       id="counties"
-      step="05"
       kicker="Geography of the vote"
-      title="Where the statewide margin is manufactured"
+      title="Where the votes are"
       lede={
         usingChamber
-          ? `County-level two-party share for ${chamberLabel} races in ${year}. Blue counties are not automatically Democratic seats — district lines decide that — but they are where the votes are.`
+          ? `County-level two-party share for ${chamberLabel} races in ${year}. Blue counties are not automatically Democratic seats — district lines decide that — so read this alongside the district sections.`
           : 'County lean from the 2018–2024 composite (no chamber county result for this year).'
       }
       footer="Source: fdga/facts.parquet aggregated by county; fallback lean is the VTD composite. Click a county to open its precincts."

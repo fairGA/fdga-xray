@@ -70,7 +70,7 @@ export function Hemicycle({ title, groups, sub }) {
 }
 
 /**
- * Section 06c: three seating charts side by side. What the map was drawn to
+ * Section C04: three seating charts side by side. What the map was drawn to
  * produce (lean), what voters produced (result), and what a typical neutral map
  * would produce (ensemble median).
  */
@@ -117,7 +117,7 @@ export default function SeatMix({ plans, contestsByYear, ensemble, chamber, cham
 
   if (!design) {
     return (
-      <Section id="seat-mix" step="06c" kicker="Seating charts" title="No current plan on file for this chamber" />
+      <Section id="seat-mix" kicker="Seating charts" title="No current plan on file for this chamber" />
     );
   }
 
@@ -134,7 +134,6 @@ export default function SeatMix({ plans, contestsByYear, ensemble, chamber, cham
   return (
     <Section
       id="seat-mix"
-      step="06c"
       kicker={`Seating charts · ${chamberLabel}${usable ? ` · ${year}` : ''}`}
       title={title}
       lede={`Each dot is one seat. Left: how the current lines lean on 2018-24 statewide results. ${usable ? `Middle: who actually won in ${year}, with races decided by 7 points or less in lighter shades. ` : ''}Right: the median of neutral maps drawn by computer without partisan data.`}

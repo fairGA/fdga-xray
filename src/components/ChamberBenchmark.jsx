@@ -48,7 +48,7 @@ function fmtBand(m, lo, hi) {
 }
 
 /**
- * Section 04c — the three chambers side by side.
+ * Section D04 — the three chambers side by side.
  *
  * FDGA/PGP's 2022 evaluation closed with a Senate / House / Congress benchmark
  * comparison on one page. The rest of this story filters to one chamber at a
@@ -109,7 +109,7 @@ export default function ChamberBenchmark({ ensembles, chambers }) {
 
   if (!order.length) {
     return (
-      <Section id="chambers" step="04c" kicker="All three chambers" title="No benchmark data">
+      <Section id="chambers" kicker="All three chambers" title="No benchmark data">
         <p className="empty">Neutral-ensemble scorecards are unavailable.</p>
       </Section>
     );
@@ -128,7 +128,6 @@ export default function ChamberBenchmark({ ensembles, chambers }) {
   return (
     <Section
       id="chambers"
-      step="04c"
       kicker="All three chambers"
       title="House, Senate and Congress against their own neutral benchmarks"
       lede={`The rest of this story filters to one chamber; this is the side-by-side view. Each dot is one enacted map's percentile rank among the neutral maps drawn for its own chamber — ${order.map((c) => `${c.label} ${fmtInt(ensembles[c.key].run.draws)}`).join(', ')}. A dot inside the shaded band is where geography alone could have landed; outside it, fewer than 5 in 100 neutral maps do.`}

@@ -1,5 +1,5 @@
 import React from 'react';
-import { ELECTION_OPTION_LABELS, UNOFFICIAL_FROM_YEAR } from '../lib/data';
+import { ELECTION_OPTION_LABELS } from '../lib/data';
 
 /**
  * Sticky masthead: logo, story title, global filters and the flow-layout switch.
@@ -8,8 +8,7 @@ import { ELECTION_OPTION_LABELS, UNOFFICIAL_FROM_YEAR } from '../lib/data';
  * story, which is what makes the continuous flow coherent.
  *
  * Dropdown names and groupings mirror the fdex (Georgia Explorer) overlay
- * dropdowns for consistency across the two apps; uncertified election years
- * are marked "(unofficial)".
+ * dropdowns for consistency across the two apps.
  */
 export default function Header({
   meta,
@@ -107,7 +106,7 @@ export default function Header({
           <select value={year} onChange={(e) => onYear(Number(e.target.value))}>
             {years.map((y) => (
               <option key={y} value={y}>
-                {y >= UNOFFICIAL_FROM_YEAR ? `${y} (unofficial)` : y}
+                {y}
               </option>
             ))}
           </select>

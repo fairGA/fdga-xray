@@ -14,7 +14,7 @@ const BINS = [
 ];
 
 /**
- * Section 4 — the competitiveness cliff: how many seats were actually decided
+ * Section A06 — the competitiveness cliff: how many seats were actually decided
  * by a close vote, and how many were uncontested.
  */
 export default function Competitiveness({ contests, chamberLabel, year }) {
@@ -37,7 +37,7 @@ export default function Competitiveness({ contests, chamberLabel, year }) {
 
   if (!data.length) {
     return (
-      <Section id="competition" step="06" kicker="Competition" title="No contest data for this year">
+      <Section id="competition" kicker="Competition" title="No contest data for this year">
         <p className="empty">Pick another year or chamber.</p>
       </Section>
     );
@@ -72,7 +72,6 @@ export default function Competitiveness({ contests, chamberLabel, year }) {
   return (
     <Section
       id="competition"
-      step="06"
       kicker={`${chamberLabel} · ${year}`}
       title="Most seats are settled before election day"
       lede={`${stats.uncontested} of ${data.length} seats had no major-party opponent. Of the ${stats.contested} contested races, only ${stats.under10} finished inside 10 points; the average margin was ${stats.avg == null ? '—' : fmtPct(stats.avg)}.`}

@@ -83,7 +83,7 @@ function heatColor(pct, max = HEAT_MAX) {
 }
 
 /**
- * Section 3 — how the 2024 map changed the election, holding the voters fixed.
+ * Section C01 — how the 2024 map changed the election, holding the voters fixed.
  *
  * The same 2024 presidential votes are counted twice: once under the 2021–23
  * lines, once under the 2024 remedial lines. Both plan files carry per-district
@@ -144,15 +144,14 @@ export default function MapEffect({ effect, sources, chamberLabel, year, contest
   }, [incumbentYear, contests, chamber, effect]);
 
   /** Districts furthest from a tie under the new lines: the "packed" seats. */
-  const extremeDistricts = useMemo(
-    () =>
-      effect
-        ? [...effect.districts]
-            .sort((a, b) => Math.abs(b.currentPct - 0.5) - Math.abs(a.currentPct - 0.5))
-            .slice(0, 5)
-        : [],
-    [effect],
-  );
+  const extremeDistricts = useMemo(() => {
+    if (!effect) return [];
+    const ranked = [...effect.districts].sort((a, b) => b.currentPct - a.currentPct);
+    // The same number from each end, so neither party is singled out.
+    const democratic = ranked.filter((d) => d.currentPct > 0.5).slice(0, 5);
+    const republican = ranked.filter((d) => d.currentPct <= 0.5).slice(-5).reverse();
+    return [...democratic, ...republican];
+  }, [effect]);
 
   // Displacement heatmap interaction: encoded metric, cell order, hover, pin.
   const [heatMetric, setHeatMetric] = useState('out');
@@ -343,11 +342,10 @@ export default function MapEffect({ effect, sources, chamberLabel, year, contest
   return (
     <Section
       id="mapswap"
-      step="03"
       kicker={`The map swap · ${chamberLabel} · ${effect.prior.label} → ${effect.current.label}${isHistoricalData ? ' (historical)' : ''}`}
       title={
         lostByD.length && wonByD.length
-          ? `${eventCap} gave Democrats ${wonByD.length} district${wonByD.length === 1 ? '' : 's'} and took ${lostByD.length} away`
+          ? `${eventCap} changed the partisan lean of ${wonByD.length + lostByD.length} districts: ${wonByD.length} toward Democrats, ${lostByD.length} toward Republicans`
           : `${eventCap}: same voters, different lines`
       }
       lede={`How ${effect.eventLabel} affected ${chamberLabel.toLowerCase()} by comparing the ${effect.prior.label} to the ${effect.current.label}, using the 2024 presidential vote. The seat count moved from ${p24.priorSeatsD} to ${p24.currentSeatsD} (${seatWord}), while ${fmtInt(disp.people)} people — ${fmtPct(disp.pct)} of the state — landed in a different district.${yearNote}`}
@@ -397,12 +395,12 @@ export default function MapEffect({ effect, sources, chamberLabel, year, contest
             The median district sits {Math.abs((0.5 - current.medianLean) * 100).toFixed(1)} points from a tie (
             {current.medianLean < 0.5 ? 'toward Republicans' : 'toward Democrats'}) while the average district sits
             at {(current.meanLean * 100).toFixed(1)}% D. When the middle district and the average district disagree,
-            one party is packed into fewer districts.
+            one party’s voters are more concentrated in fewer districts.
           </p>
         </div>
 
         <div className="aside-block">
-          <p className="aside-title">The most extreme districts</p>
+          <p className="aside-title">Most lopsided districts, five per party</p>
           <ol className="closest-list">
             {extremeDistricts.map((d) => (
               <li key={d.district}>
@@ -418,7 +416,7 @@ export default function MapEffect({ effect, sources, chamberLabel, year, contest
             ))}
           </ol>
           <p className="micro-note">
-            Furthest from a tie under the {effect.current.label}, as a two-party margin. These are the packed seats:
+            Furthest from a tie under the {effect.current.label}, as a two-party margin. These are the most lopsided seats:
             together with the {bandCurrent} district{bandCurrent === 1 ? '' : 's'} inside the{' '}
             {Math.round(BAND[0] * 100)}–{Math.round(BAND[1] * 100)}% competitive zone, they are the two ends of the
             same distribution. A map with more extremes and fewer competitive seats converts the same votes into a
@@ -1124,7 +1122,7 @@ export default function MapEffect({ effect, sources, chamberLabel, year, contest
               ) : (
                 'Rucho v. Common Cause'
               )}
-              ). That is the gap this page exists to make visible.
+              ).
             </p>
           </>
         ) : (

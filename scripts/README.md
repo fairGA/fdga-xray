@@ -1,19 +1,23 @@
-# Data exporter
+# Data pipeline
 
-`export_story_data.py` reads the FDP common data platform and emits the single static bundle consumed by this site (`public/data/story.json`).
-
-It is **not run in CI**. The generated bundle is committed to the repo so that the published site is fully self-sufficient.
+`public/data/story.json` is committed, so the published site needs no server or
+database. It is **not** built in CI.
 
 ## Requirements
 
-- The FDP data platform at `../fdp` relative to the original `fgdp` workspace.
-- A Python virtual environment with `duckdb`, `shapely`, and `PIL` installed (the FDP venv has these).
+The `fgdp` workspace, with this repo beside `fdp/`. Python runs through `uv`.
 
-## Usage
+## Rebuild
+
+From the `fgdp` root:
 
 ```bash
-cd /path/to/fgdp/fdp
-.venv/bin/python ../scripts/export_story_data.py
+# 2026 only: reshape the RDH precinct zip (fdp/data/raw/rdh/2026/) to county rows
+uv run --project fdp python scripts/convert_2026_to_openelections_csv.py
+# canonical tables -> fdp/data/repos/main/fdga/
+uv run --project fdp python fdp/scripts/build_fdga_cdm.py
+# bundle -> public/data/story.json (fgdp root)
+uv run --project fdp python scripts/export_story_data.py
+# publish to the app
+cp public/data/story.json fair-districts-xray/public/data/story.json
 ```
-
-This writes `/path/to/fgdp/public/data/story.json`. Copy that file into this repo to update the published site.

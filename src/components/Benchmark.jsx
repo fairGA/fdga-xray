@@ -219,7 +219,7 @@ function HistFigure({ metric, ensemble, chamberLabel, caption, note }) {
 }
 
 /**
- * Section 4 — the neutral-ensemble benchmark.
+ * Section D02 — the neutral-ensemble benchmark.
  *
  * FDGA scored each enacted plan against tens of thousands of ReCom maps drawn
  * without party, race, or past-result data. Each percentile says where the
@@ -242,7 +242,7 @@ export default function Benchmark({ ensemble, chamberLabel }) {
 
   if (!ensemble || !metrics.length) {
     return (
-      <Section id="benchmark" step="04" kicker="The benchmark" title="No benchmark data for this chamber">
+      <Section id="benchmark" kicker="The benchmark" title="No benchmark data for this chamber">
         <p className="empty">The neutral-ensemble scorecard is only available for the House, Senate and Congress.</p>
       </Section>
     );
@@ -269,7 +269,6 @@ export default function Benchmark({ ensemble, chamberLabel }) {
   return (
     <Section
       id="benchmark"
-      step="04"
       kicker={`The benchmark · ${chamberLabel}`}
       title={title}
       lede={`FDGA scored this map against ${fmtInt(run.draws)} alternative maps drawn by a computer that was never shown party registration, past results, or race. Inside the shaded band, geography alone could have produced the result. Outside it, fewer than 5 in 100 neutral maps land where this one does.`}

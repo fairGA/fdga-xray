@@ -2,14 +2,13 @@ import React from 'react';
 import Section from './Section';
 
 /**
- * Section 6 — method, sources and caveats. Kept in the story so the analysis
+ * Section E02 — method, sources and caveats. Kept in the story so the analysis
  * is auditable rather than a black box.
  */
 export default function Notes({ meta }) {
   return (
     <Section
       id="notes"
-      step="08"
       kicker="Method"
       title="What this story measures — and what it doesn't"
       lede="Every number is computed from the FDP common data model, exported once to a static JSON bundle. No live database is required to read the story."
@@ -19,9 +18,9 @@ export default function Notes({ meta }) {
         <article>
           <h3>Votes vs seats</h3>
           <p>
-            Vote share is the two-party share of all votes cast in the chamber's races that
-            year. Seat share counts winners. The gap is seat share minus vote share; a positive
-            value is a Republican seat bonus, negative a Democratic one.
+            Vote share is the two-party share of votes cast in the chamber&rsquo;s races that year,
+            including uncontested races. Seat share counts winners. The gap is a party&rsquo;s seat
+            share minus its vote share, shown with the letter of the party whose seat share is higher.
           </p>
         </article>
         <article>
@@ -47,8 +46,11 @@ export default function Notes({ meta }) {
           <p>
             Uncontested seats distort vote share. Runoffs and primaries are excluded from the
             composite. Small VTDs can be filled with a county average where block-level
-            coverage is thin. 2026 results are not included — they are not certified yet; the
-            update path is <code>scripts/export_story_data.py</code> once they are.
+            coverage is thin. 2026 results are as of 11/20/2026, from the{' '}
+            <a href="https://redistrictingdatahub.org/state/georgia/#statewide" target="_blank" rel="noreferrer">
+              Redistricting Data Hub
+            </a>
+            .
           </p>
         </article>
       </div>

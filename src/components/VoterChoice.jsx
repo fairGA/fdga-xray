@@ -14,7 +14,7 @@ const SEGMENTS = [
 ];
 
 /**
- * Section 06b: voter choice over time. For every cycle, how many seats had no
+ * Section B01: voter choice over time. For every cycle, how many seats had no
  * opponent, how many were contested but not close, and how many were close.
  */
 export default function VoterChoice({ contestsByYear, chamber, chamberLabel, year }) {
@@ -40,7 +40,7 @@ export default function VoterChoice({ contestsByYear, chamber, chamberLabel, yea
 
   if (!cycles.length) {
     return (
-      <Section id="voter-choice" step="06b" kicker="Voter choice" title="No contest data for this chamber">
+      <Section id="voter-choice" kicker="Voter choice" title="No contest data for this chamber">
         <p className="empty">Pick another chamber.</p>
       </Section>
     );
@@ -62,7 +62,6 @@ export default function VoterChoice({ contestsByYear, chamber, chamberLabel, yea
   return (
     <Section
       id="voter-choice"
-      step="06b"
       kicker={`Voter choice · ${chamberLabel}`}
       title={`In ${sel.year}, ${sel.uncontested} of ${sel.total} ${chamberLabel} seats had only one name on the ballot`}
       lede={`Across ${cycles.length} cycles since ${first.year}, an average of ${fmtPct(avgUnc, 0)} of ${chamberLabel} seats went uncontested. In ${sel.year}, ${sel.close} races were decided within ${Math.round(CLOSE_MARGIN * 100)} points and ${sel.safe} were contested but not close.`}

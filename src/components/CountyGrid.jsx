@@ -57,13 +57,14 @@ function nameSize(name) {
 }
 
 /**
- * Signed shift as printed in a cell: "+2.3 D", "−4.1 R", or "0.0" when flat.
+ * Signed shift as printed in a cell: "+2.3 D", "+4.1 R", or "0.0" when flat. The plus
+ * means "moved toward this party", so neither party reads as the negative one.
  * @param {number} shift change in the Democratic two-party share (shares)
  */
 function shiftText(shift) {
   const pts = Math.abs(shift * 100).toFixed(1);
-  if (Math.abs(shift) < 1e-9) return '0.0';
-  return shift > 0 ? `+${pts} D` : `\u2212${pts} R`;
+  if (pts === '0.0') return pts;
+  return `+${pts} ${shift > 0 ? 'D' : 'R'}`;
 }
 
 /** Grid geometry: 13 columns fit Georgia's 159 counties into a 13×13 block. */
@@ -74,10 +75,10 @@ const GAP = 5;
 const M = { top: 14, right: 14, bottom: 84, left: 14 };
 
 /**
- * Section 02b — the county swing grid: an alternative reading of section 02a.
+ * Section A03 — the county swing grid: an alternative reading of section A02.
  *
  * One square per county instead of one row. Each square carries the county
- * name and its signed shift ("+2.3 D" in blue, "−4.1 R" in red), and is shaded
+ * name and its signed shift ("+2.3 D" in blue, "+4.1 R" in red), and is shaded
  * by how far it moved — the deeper the tint, the larger the swing. Counties
  * that changed partisan majority between the two elections are outlined.
  * Squares can be ordered by size of shift or alphabetically; hovering shows the
@@ -124,7 +125,7 @@ export default function CountyGrid({ countyVotes, electionKey, year, chamberLabe
 
   if (!comparison) {
     return (
-      <Section id="county-grid" step="02b" kicker="County grid" title="No prior election for comparison">
+      <Section id="county-grid" kicker="County grid" title="No prior election for comparison">
         <p className="empty">
           Choose an election year with a previous cycle available to see county-level vote shifts.
         </p>
@@ -134,7 +135,7 @@ export default function CountyGrid({ countyVotes, electionKey, year, chamberLabe
 
   if (!rows.length) {
     return (
-      <Section id="county-grid" step="02b" kicker="County grid" title="Data not available for this comparison">
+      <Section id="county-grid" kicker="County grid" title="Data not available for this comparison">
         <p className="empty">
           Swing data unavailable for {comparison.prev} → {comparison.curr}.
         </p>
@@ -155,7 +156,6 @@ export default function CountyGrid({ countyVotes, electionKey, year, chamberLabe
   return (
     <Section
       id="county-grid"
-      step="02b"
       kicker="County grid"
       title={`Every county's swing, ${comparison.prev} → ${comparison.curr}`}
       lede={`One square per county: the name, and how far its Democratic two-party share moved between ${comparison.prev} and ${comparison.curr}. Blue squares shifted toward Democrats, red toward Republicans, and the deeper the tint the larger the move. The ${stats.flipped.length} outlined counties changed which party wins them.`}
@@ -204,7 +204,7 @@ export default function CountyGrid({ countyVotes, electionKey, year, chamberLabe
               <dd>
                 {stats.losses ? (
                   <>
-                    <strong>{stats.losses.name}</strong> {(stats.losses.shift * 100).toFixed(1)} pts
+                    <strong>{stats.losses.name}</strong> +{Math.abs(stats.losses.shift * 100).toFixed(1)} pts
                   </>
                 ) : (
                   '—'
@@ -241,7 +241,7 @@ export default function CountyGrid({ countyVotes, electionKey, year, chamberLabe
           <span className="kpi-label">Toward Republicans</span>
           <strong>{stats.toR.length}</strong>
           <span className="kpi-sub">
-            largest {stats.losses ? `${stats.losses.name} ${(stats.losses.shift * 100).toFixed(1)}` : '—'}
+            largest {stats.losses ? `${stats.losses.name} +${Math.abs(stats.losses.shift * 100).toFixed(1)}` : '—'}
           </span>
         </div>
         <div className={`kpi${stats.flipped.length ? ' is-flag' : ''}`}>
@@ -317,7 +317,7 @@ export default function CountyGrid({ countyVotes, electionKey, year, chamberLabe
                   onClick={() => setPinned(isPinned ? null : r.county)}
                 >
                   <title>
-                    {`${r.name} County: ${r.shift > 0 ? '+' : ''}${(r.shift * 100).toFixed(1)} pts ` +
+                    {`${r.name} County: ${shiftText(r.shift)} pts ` +
                       `(${comparison.prev}: ${(r.prevPct * 100).toFixed(1)}% D → ` +
                       `${comparison.curr}: ${(r.currPct * 100).toFixed(1)}% D)` +
                       `${r.flipped ? ' · changed partisan majority' : ''}`}
@@ -330,8 +330,8 @@ export default function CountyGrid({ countyVotes, electionKey, year, chamberLabe
                     rx="5"
                     fill={fill}
                     stroke={isPinned ? '#4c2b86' : r.flipped ? '#1c1a2b' : 'none'}
-                    strokeWidth={isPinned ? 2.6 : r.flipped ? 1.3 : 0}
-                    strokeOpacity={isPinned ? 1 : 0.6}
+                    strokeWidth={isPinned ? 4 : r.flipped ? 3 : 0}
+                    strokeOpacity={1}
                   />
                   <text
                     x={cx + cellW / 2}
@@ -363,13 +363,13 @@ export default function CountyGrid({ countyVotes, electionKey, year, chamberLabe
                 strokeWidth="0.6"
               />
               <text x="0" y="26" className="axis-label">
-                −{cap} pts (R)
+                +{cap} pts R
               </text>
               <text x="130" y="26" textAnchor="middle" className="axis-label">
                 no change
               </text>
               <text x="260" y="26" textAnchor="end" className="axis-label">
-                +{cap} pts (D)
+                +{cap} pts D
               </text>
               <text x="284" y="9" className="axis-label">
                 change in the Democratic two-party share{saturated ? ` · ${saturated} counties beyond ±${cap}` : ''}
@@ -378,7 +378,7 @@ export default function CountyGrid({ countyVotes, electionKey, year, chamberLabe
 
             {/* flipped-county legend swatch */}
             <g transform={`translate(${M.left}, ${H - 22})`}>
-              <rect x="0" y="-11" width="14" height="14" rx="3" fill={tint(REP, 0.3)} stroke="#1c1a2b" strokeWidth="1.3" strokeOpacity="0.6" />
+              <rect x="0" y="-11" width="14" height="14" rx="3" fill={tint(REP, 0.3)} stroke="#1c1a2b" strokeWidth="3" />
               <text x="22" y="0" className="axis-label">
                 outlined: the county changed partisan majority between {comparison.prev} and {comparison.curr} (
                 {stats.flipped.length})
@@ -391,8 +391,7 @@ export default function CountyGrid({ countyVotes, electionKey, year, chamberLabe
           <div className="map-tooltip" style={{ left: pos.x + 14, top: pos.y + 14 }} role="status">
             <strong>{hover.name} County</strong>
             <span>
-              {hover.shift > 0 ? '+' : ''}
-              {(hover.shift * 100).toFixed(1)} pts toward {hover.shift >= 0 ? 'Democrats' : 'Republicans'}
+              {Math.abs(hover.shift * 100).toFixed(1)} pts toward {hover.shift >= 0 ? 'Democrats' : 'Republicans'}
             </span>
             <span>
               {comparison.prev}: {fmtPct(hover.prevPct)} D → {comparison.curr}: {fmtPct(hover.currPct)} D
@@ -410,8 +409,8 @@ export default function CountyGrid({ countyVotes, electionKey, year, chamberLabe
           <strong>{pinnedRow.name} County</strong>
           <span>
             Democratic two-party share moved from {fmtPct(pinnedRow.prevPct)} in {comparison.prev} to{' '}
-            {fmtPct(pinnedRow.currPct)} in {comparison.curr} — a shift of {pinnedRow.shift > 0 ? '+' : ''}
-            {(pinnedRow.shift * 100).toFixed(1)} points, rank {rankOf.get(pinnedRow.county)} of {rows.length} by
+            {fmtPct(pinnedRow.currPct)} in {comparison.curr} — a shift of {Math.abs(pinnedRow.shift * 100).toFixed(1)} points
+            toward {pinnedRow.shift >= 0 ? 'Democrats' : 'Republicans'}, rank {rankOf.get(pinnedRow.county)} of {rows.length} by
             size. {fmtInt(pinnedRow.prevVotes)} votes were cast in {comparison.prev} and{' '}
             {fmtInt(pinnedRow.currVotes)} in {comparison.curr}.
             {pinnedRow.flipped

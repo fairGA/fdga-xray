@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import Section from './Section';
 import FigureTools from './FigureTools';
-import { fmtCompact, fmtPct, fmtPts, scaleLinear, PARTY } from '../lib/data';
+import { fmtCompact, fmtPct, fmtGap, scaleLinear, PARTY } from '../lib/data';
 import { share, twoParty } from '../lib/tabular';
 
 const SERIES = [
@@ -11,7 +11,7 @@ const SERIES = [
 ];
 
 /**
- * Section 1 — the statewide swing line plus the headline numbers for the
+ * Section A01 — the statewide swing line plus the headline numbers for the
  * selected chamber and year.
  */
 export default function Statewide({ statewide, chamberRow, chamberLabel, year, onYear }) {
@@ -39,21 +39,39 @@ export default function Statewide({ statewide, chamberRow, chamberLabel, year, o
   }));
 
   const selected = chamberRow;
-  const gap = selected ? selected.pctSeatsR - selected.pctVotesR : null;
+  const gap = selected && selected.pctSeatsR != null ? selected.pctSeatsR - selected.pctVotesR : null;
   const favour = gap == null ? null : gap > 0 ? 'Republicans' : 'Democrats';
 
-  const isCertified = year < 2026;
-  const certNote = !isCertified ? ' ⚠️ UNCERTIFIED (pending GA SOS certification)' : '';
+  // Both parties are always named; whichever polled more votes that year goes first.
+  const parties = selected
+    ? [
+        { name: 'Republican', votes: selected.pctVotesR, seats: selected.pctSeatsR },
+        { name: 'Democratic', votes: selected.pctVotesD, seats: selected.pctSeatsD },
+      ].sort((a, b) => b.votes - a.votes)
+    : [];
+  const split = (key) => parties.map((p) => `${fmtPct(p[key])} ${p.name}`).join(' and ');
+
+  // How often recent statewide races were close, counted from the data on file.
+  const recent = statewide.filter((d) => d.type === 'general' && d.year >= 2018 && d.d + d.r > 0);
+  const recentClose = recent.filter((d) => Math.abs(d.d - d.r) / (d.d + d.r) <= 0.05).length;
+  const recentNote = recent.length
+    ? ` Since 2018, ${recentClose} of ${recent.length} statewide general-election contests were decided by 5 points or less.`
+    : '';
 
   return (
     <Section
       id="swing"
-      step="01"
-      kicker={`Statewide baseline — ${year}${certNote}`}
+      kicker={`Statewide baseline — ${year}`}
       title={`Georgia ${year}: How statewide votes translate to district seats`}
-      lede={selected ? `In ${year}, Democrats won ${fmtPct(selected.pctVotesD)} of statewide two-party votes but ${fmtPct(selected.pctSeatsD)} of ${chamberLabel.toLowerCase()} seats. Statewide contests have landed within a few points of 50–50 since 2018, but districts amplify small swings into large seat swings.` : 'Select a year to see results.'}
-      footer={`Source: fdga/statewide.parquet (two-party vote share, general elections).${!isCertified ? ' Note: 2026 results are uncertified.' : ''}`}
+      lede={selected ? `In ${year}, statewide two-party votes split ${split('votes')}; ${chamberLabel.toLowerCase()} seats split ${split('seats')}.${recentNote}` : 'Select a year to see results.'}
+      footer={`Source: fdga/statewide.parquet (two-party vote share, general elections).${year === 2026 ? ' 2026 results as of 11/20/2026, from the Redistricting Data Hub.' : ''}`}
     >
+      <p className="micro-note">
+        <strong>About party framing:</strong> these are two-party shares, so each party&rsquo;s figure is 100%
+        minus the other&rsquo;s. Where a chart or sentence shows only one share, it is the Democratic one, chosen
+        only because it comes first alphabetically. It implies no preference.
+      </p>
+
       <div className="kpi-row">
         <div className="kpi">
           <span className="kpi-label">{year} Democratic votes</span>
@@ -78,7 +96,7 @@ export default function Statewide({ statewide, chamberRow, chamberLabel, year, o
         </div>
         <div className={`kpi ${gap != null && Math.abs(gap) >= 0.02 ? 'is-flag' : ''}`}>
           <span className="kpi-label">Seats-minus-votes gap</span>
-          <strong>{gap == null ? '—' : fmtPts(gap)}</strong>
+          <strong>{fmtGap(gap)}</strong>
           <span className="kpi-sub">
             {gap == null
               ? '—'
@@ -105,8 +123,8 @@ export default function Statewide({ statewide, chamberRow, chamberLabel, year, o
                 votes_d: p.d,
                 votes_r: p.r,
                 votes_other: p.other,
-                dem_share_of_total: share(p.pctD),
-                rep_share_of_total: share(p.pctR),
+                dem_share_of_total: share(p.total ? p.d / p.total : null),
+                rep_share_of_total: share(p.total ? p.r / p.total : null),
                 dem_two_party: twoParty(p.d, p.r),
               })),
             )
@@ -234,7 +252,7 @@ export default function Statewide({ statewide, chamberRow, chamberLabel, year, o
               {avg.map((a) => (
                 <text key={a.year} x={x(a.year)} y={H - 8} textAnchor="middle" className="axis-label">{a.year}</text>
               ))}
-              {[['pctR', PARTY.R, 'GOP'], ['pctD', PARTY.D, 'Dem']].map(([k, c]) => (
+              {[['pctR', PARTY.R], ['pctD', PARTY.D]].map(([k, c]) => (
                 <g key={k}>
                   <path d={avg.map((a, i) => `${i ? 'L' : 'M'}${x(a.year)},${ay(a[k])}`).join('')} fill="none" stroke={c} strokeWidth="2.6" />
                   {avg.map((a) => (
@@ -250,8 +268,8 @@ export default function Statewide({ statewide, chamberRow, chamberLabel, year, o
               </text>
             </svg>
             <div className="legend">
-              <span className="legend-item"><i style={{ background: PARTY.R }} /> GOP statewide vote</span>
-              <span className="legend-item"><i style={{ background: PARTY.D }} /> Dem statewide vote</span>
+              <span className="legend-item"><i style={{ background: PARTY.R }} /> Republican statewide vote</span>
+              <span className="legend-item"><i style={{ background: PARTY.D }} /> Democratic statewide vote</span>
               <span className="legend-hint">Shaded = swing year (margin 5 pts or less)</span>
             </div>
           </figure>

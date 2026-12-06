@@ -1,7 +1,8 @@
 import React, { useMemo } from 'react';
 import Section from './Section';
 import FigureTools from './FigureTools';
-import { fmtInt, fmtPct, fmtPts, PARTY } from '../lib/data';
+import PartyMark from './PartyMark';
+import { fmtInt, fmtPct, fmtGap, PARTY } from '../lib/data';
 import { share } from '../lib/tabular';
 
 /** One row per cycle: the numbers behind both charts in this section. */
@@ -27,7 +28,7 @@ function trendRows(trend, chamberLabel) {
 }
 
 /**
- * Section 2 — votes versus seats for the selected chamber and year, with the
+ * Section A05 — votes versus seats for the selected chamber and year, with the
  * gap tracked across every cycle.
  */
 export default function SeatsVsVotes({ rows, year, chamberLabel }) {
@@ -49,7 +50,9 @@ export default function SeatsVsVotes({ rows, year, chamberLabel }) {
 
   if (!current) return null;
 
-  const gap = current.pctSeatsR - current.pctVotesR;
+  const gap = current.pctSeatsR == null ? null : current.pctSeatsR - current.pctVotesR;
+  // Cycles with no derivable seat count (2002 State House) are left out of seat series.
+  const seated = trend.filter((r) => r.pctSeatsR != null);
   const dVotes = current.pctVotesD ?? 0;
   const rVotes = current.pctVotesR ?? 0;
   const dSeats = current.pctSeatsD ?? 0;
@@ -67,32 +70,40 @@ export default function SeatsVsVotes({ rows, year, chamberLabel }) {
   const M2 = { top: 30, right: 26, bottom: 42, left: 54 };
   const plotW2 = W2 - M2.left - M2.right;
   const plotH2 = H2 - M2.top - M2.bottom;
-  const first = trend[0];
-  const last = trend[trend.length - 1];
+  const first = seated[0] || trend[0];
+  const last = seated[seated.length - 1] || trend[trend.length - 1];
+  const startYear = trend[0].year;
+  const endYear = trend[trend.length - 1].year;
   const x2 = (yr) =>
-    M2.left + ((yr - first.year) / (last.year - first.year || 1)) * plotW2;
+    M2.left + ((yr - startYear) / (endYear - startYear || 1)) * plotW2;
   const y2 = (v) => M2.top + plotH2 - Math.max(0, Math.min(1, v ?? 0)) * plotH2;
   const gapFirst = (first.pctSeatsR ?? 0) - (first.pctVotesR ?? 0);
   const gapLast = (last.pctSeatsR ?? 0) - (last.pctVotesR ?? 0);
-  const narrowing = Math.abs(gapLast) < Math.abs(gapFirst);
-  const gapArea =
-    `M${trend.map((r) => `${x2(r.year)},${y2(r.pctSeatsR)}`).join('L')}` +
-    `L${[...trend].reverse().map((r) => `${x2(r.year)},${y2(r.pctVotesR)}`).join('L')}Z`;
+  const missing = trend.filter((r) => r.pctSeatsR == null).map((r) => r.year);
+  /** Which party's seat share exceeds its vote share, in words. */
+  const favoured = (g) =>
+    `${g > 0 ? 'Republicans' : 'Democrats'} by ${Math.abs(g * 100).toFixed(1)} points`;
+  const SERIES = [
+    { party: 'D', name: 'Democratic', color: PARTY.D, seats: 'pctSeatsD', votes: 'pctVotesD' },
+    { party: 'R', name: 'Republican', color: PARTY.R, seats: 'pctSeatsR', votes: 'pctVotesR' },
+  ];
+  const path = (rows, key) => rows.map((r, i) => `${i === 0 ? 'M' : 'L'}${x2(r.year)},${y2(r[key])}`).join('');
 
   return (
     <Section
       id="seats"
-      step="02"
       kicker={`${chamberLabel} · ${year}`}
       title={
-        Math.abs(gap) < 0.01
+        gap == null
+          ? 'Seat counts are not available for this cycle'
+          : Math.abs(gap) < 0.01
           ? 'Seats track votes almost exactly'
           : gap > 0
-            ? 'A Republican seat bonus, district by district'
-            : 'A Democratic seat bonus, district by district'
+            ? 'Republican seat share exceeds vote share'
+            : 'Democratic seat share exceeds vote share'
       }
       lede={`${fmtInt(current.votesD)} Democratic and ${fmtInt(current.votesR)} Republican votes were cast across ${fmtInt(current.racesTotal)} seats. Those votes became ${current.seatsD ?? '—'} Democratic and ${current.seatsR ?? '—'} Republican seats.`}
-      footer={`Source: fdga/chamber_year.parquet. Gap = seat share minus two-party vote share (positive = Republican bonus). ${uncontested} of ${current.racesTotal} seats were uncontested.`}
+      footer={`Source: fdga/chamber_year.parquet. Gap = a party’s seat share minus its two-party vote share; the letter shows which party’s seat share is higher. ${uncontested} of ${current.racesTotal} seats were uncontested.`}
     >
       <div className="split-bars">
         <div className="split-row">
@@ -117,8 +128,8 @@ export default function SeatsVsVotes({ rows, year, chamberLabel }) {
             </div>
           </div>
         </div>
-        <p className={`gap-callout ${Math.abs(gap) >= 0.02 ? 'is-flag' : ''}`}>
-          Seat bonus for Republicans: <strong>{fmtPts(gap)}</strong>
+        <p className={`gap-callout ${Math.abs(gap ?? 0) >= 0.02 ? 'is-flag' : ''}`}>
+          Seat share above vote share: <strong>{fmtGap(gap)}</strong>
           <span>
             {uncontested} uncontested seats · {current.racesCompetitive} races won with 55% or less
           </span>
@@ -129,20 +140,22 @@ export default function SeatsVsVotes({ rows, year, chamberLabel }) {
         <FigureTools
           name={`seats-vs-votes-${chamberLabel}-${year}`}
           title="Seats versus votes"
-          subtitle={`${chamberLabel}, ${year}: seat share minus two-party vote share, every cycle`}
+          subtitle={`${chamberLabel}, ${year}: seat share against two-party vote share, every cycle`}
           data={() => trendRows(trend, chamberLabel)}
         />
-        <figcaption>Seat-minus-votes gap, every cycle</figcaption>
+        <figcaption>Gap between seat share and vote share, every cycle: above the line Republican, below Democratic</figcaption>
         <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Bar chart of the seat-minus-votes gap by election year">
           <line x1={M.left} x2={W - M.right} y1={zero} y2={zero} className="zero-line" />
           {trend.map((r, i) => {
             const g = r.gapR || 0;
+            const known = r.gapR != null;
             // Keep headroom below the bars so the selected year's value label
             // never collides with the year tick row.
             const h = (Math.abs(g) / maxGap) * (H / 2 - 46);
             const cx = M.left + slot * i + slot / 2;
             return (
               <g key={r.year}>
+                {known && (
                 <rect
                   x={cx - Math.min(16, slot * 0.32)}
                   y={g >= 0 ? zero - h : zero}
@@ -152,17 +165,18 @@ export default function SeatsVsVotes({ rows, year, chamberLabel }) {
                   fill={g >= 0 ? PARTY.R : PARTY.D}
                   opacity={r.year === year ? 1 : 0.45}
                 />
+                )}
                 <text x={cx} y={H - 8} textAnchor="middle" className={`axis-label ${r.year === year ? 'is-current' : ''}`}>
                   {String(r.year).slice(2)}
                 </text>
-                {r.year === year && (
+                {known && r.year === year && (
                   <text
                     x={cx}
                     y={g >= 0 ? zero - h - 6 : zero + h + 14}
                     textAnchor="middle"
                     className="bar-value"
                   >
-                    {fmtPts(g)}
+                    {fmtGap(g)}
                   </text>
                 )}
               </g>
@@ -174,17 +188,17 @@ export default function SeatsVsVotes({ rows, year, chamberLabel }) {
       <figure className="chart">
         <FigureTools
           name={`vote-seat-gap-${chamberLabel}`}
-          title={`${chamberLabel}: Republican vote share against Republican seat share, every cycle`}
-          subtitle={`The gap between the two lines is the seat bonus; ${first.year} to ${last.year}`}
+          title={`${chamberLabel}: vote share and seat share for both parties, every cycle`}
+          subtitle={`Solid lines are seat shares, dashed lines vote shares; ${startYear} to ${endYear}`}
           data={() => trendRows(trend, chamberLabel)}
         />
         <figcaption>
-          Vote share vs seat share, {first.year}–{last.year}: the gap is the shaded area
+          Vote share vs seat share for both parties, {startYear}–{endYear}
         </figcaption>
         <svg
           viewBox={`0 0 ${W2} ${H2}`}
           role="img"
-          aria-label={`Line chart comparing the Republican share of the two-party vote with the Republican share of ${chamberLabel} seats from ${first.year} to ${last.year}; the shaded area between them is the seat bonus`}
+          aria-label={`Line chart of each party's two-party vote share and ${chamberLabel} seat share from ${startYear} to ${endYear}`}
         >
           {[0, 0.25, 0.5, 0.75, 1].map((t) => (
             <g key={`g-${t}`}>
@@ -195,34 +209,19 @@ export default function SeatsVsVotes({ rows, year, chamberLabel }) {
             </g>
           ))}
 
-          <path d={gapArea} fill="#8b6fc4" opacity="0.16" />
-
           <line x1={x2(year)} x2={x2(year)} y1={M2.top} y2={M2.top + plotH2} className="year-rule" />
 
-          <path
-            d={trend.map((r, i) => `${i === 0 ? 'M' : 'L'}${x2(r.year)},${y2(r.pctVotesR)}`).join('')}
-            fill="none"
-            stroke={PARTY.R}
-            strokeWidth="2.2"
-            strokeDasharray="6 4"
-            opacity="0.85"
-          />
-          <path
-            d={trend.map((r, i) => `${i === 0 ? 'M' : 'L'}${x2(r.year)},${y2(r.pctSeatsR)}`).join('')}
-            fill="none"
-            stroke={PARTY.R}
-            strokeWidth="2.4"
-          />
-
-          {trend.map((r) => (
-            <g key={`d-${r.year}`}>
-              <title>
-                {`${r.year}: Republicans won ${fmtPct(r.pctVotesR)} of the two-party vote and ` +
-                  `${fmtPct(r.pctSeatsR)} of seats (${r.seatsR ?? '—'}R–${r.seatsD ?? '—'}D), a gap of ` +
-                  `${r.gapR > 0 ? '+' : ''}${((r.gapR || 0) * 100).toFixed(1)} pts`}
-              </title>
-              <circle cx={x2(r.year)} cy={y2(r.pctVotesR)} r={r.year === year ? 4.6 : 3} fill="#ffffff" stroke={PARTY.R} strokeWidth="1.8" />
-              <circle cx={x2(r.year)} cy={y2(r.pctSeatsR)} r={r.year === year ? 4.6 : 3} fill={PARTY.R} />
+          {SERIES.map((p) => (
+            <g key={p.party}>
+              <path d={path(trend, p.votes)} fill="none" stroke={p.color} strokeWidth="2" strokeDasharray="6 4" />
+              <path d={path(seated, p.seats)} fill="none" stroke={p.color} strokeWidth="2.4" />
+              {seated.map((r) => (
+                <PartyMark key={r.year} party={p.party} x={x2(r.year)} y={y2(r[p.seats])} r={r.year === year ? 4.6 : 3.2} fill={p.color}>
+                  <title>
+                    {`${r.year}: ${p.name} ${fmtPct(r[p.votes])} of the two-party vote, ${fmtPct(r[p.seats])} of seats`}
+                  </title>
+                </PartyMark>
+              ))}
             </g>
           ))}
 
@@ -236,30 +235,26 @@ export default function SeatsVsVotes({ rows, year, chamberLabel }) {
             solid = share of seats · dashed = share of the two-party vote
           </text>
           <text x={M2.left} y={H2 - 2} className="axis-label" fontSize="11">
-            {last.year}: {last.seatsR ?? '—'}R–{last.seatsD ?? '—'}D on {fmtPct(last.pctVotesR)} of the vote
+            {last.year}: {last.seatsD ?? '—'} D · {last.seatsR ?? '—'} R seats
           </text>
         </svg>
         <div className="legend">
           <span className="legend-item">
-            <i style={{ background: PARTY.R }} /> Republican seat share
+            <i style={{ background: PARTY.D, borderRadius: '50%', height: 9, width: 9 }} /> Democratic (circles)
           </span>
           <span className="legend-item">
-            <i style={{ background: '#ffffff', border: `1.8px solid ${PARTY.R}` }} /> Republican vote share
+            <i style={{ background: PARTY.R, borderRadius: 0, height: 9, width: 9 }} /> Republican (squares)
           </span>
           <span className="legend-hint">
-            50% line = an even split of both votes and seats · shaded area = the seat bonus
+            50% line = an even split of both votes and seats
+            {missing.length ? ` · no seat count for ${missing.join(', ')}` : ''}
           </span>
         </div>
       </figure>
 
       <p className="micro-note">
-        In {first.year} Republicans won {fmtPct(first.pctVotesR)} of the {chamberLabel.toLowerCase()} vote and{' '}
-        {fmtPct(first.pctSeatsR)} of the seats — a gap of {gapFirst > 0 ? '+' : ''}
-        {(gapFirst * 100).toFixed(1)} points. By {last.year} the vote share was {fmtPct(last.pctVotesR)} and the seat
-        share {fmtPct(last.pctSeatsR)}, a gap of {gapLast > 0 ? '+' : ''}
-        {(gapLast * 100).toFixed(1)} points. The gap has {narrowing ? 'narrowed as Georgia became competitive' : 'widened'}{' '}
-        over that span; the {year} cycle sits {Math.abs(gap) < Math.abs(gapFirst) ? 'closer to' : 'further from'} the
-        even-split line than {first.year} did.
+        In {first.year}, seat share exceeded vote share for {favoured(first.pctSeatsR - first.pctVotesR)}. In{' '}
+        {last.year}, it did for {favoured(last.pctSeatsR - last.pctVotesR)}.
       </p>
     </Section>
   );

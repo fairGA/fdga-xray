@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import Section from './Section';
 import FigureTools from './FigureTools';
+import PartyMark from './PartyMark';
 import { fmtInt, fmtPct, PARTY } from '../lib/data';
 import { districtPrefix, share, twoParty } from '../lib/tabular';
 
@@ -52,7 +53,7 @@ function statewideTwoParty(statewide, year) {
 }
 
 /**
- * Section 06a: what voters did in each district against what the district's
+ * Section A07: what voters did in each district against what the district's
  * lean predicted, and how the map turns statewide votes into seats.
  *
  * Lean comes from the current plan's districts scored on past statewide races
@@ -166,7 +167,7 @@ export default function ResultsVsLean({ plans, contestsByYear, statewide, ensemb
 
   if (!current) {
     return (
-      <Section id="results-vs-lean" step="06a" kicker="Results vs lean" title="No current plan on file for this chamber">
+      <Section id="results-vs-lean" kicker="Results vs lean" title="No current plan on file for this chamber">
         <p className="empty">The plan catalogue has no current map for this chamber.</p>
       </Section>
     );
@@ -257,7 +258,6 @@ export default function ResultsVsLean({ plans, contestsByYear, statewide, ensemb
     return (
       <Section
         id="results-vs-lean"
-        step="06a"
         kicker={`Results vs lean · ${chamberLabel}`}
         title={`Pick ${CURRENT_LINES_FROM} or later to compare results with district lean`}
         lede={`This section compares each district's result with its lean on the lines in use since ${CURRENT_LINES_FROM}. Earlier cycles ran on different lines; section C03 compares those maps.`}
@@ -268,7 +268,6 @@ export default function ResultsVsLean({ plans, contestsByYear, statewide, ensemb
   return (
     <Section
       id="results-vs-lean"
-      step="06a"
       kicker={`Results vs lean · ${chamberLabel} · ${year}`}
       title={
         stats.against.length === 0
@@ -302,9 +301,9 @@ export default function ResultsVsLean({ plans, contestsByYear, statewide, ensemb
               A map where seats track votes crosses 50% of seats at 50% of the vote. {at50
                 ? `At an even 50-50 statewide vote, the current lines give Democrats ${at50.seats} and Republicans ${rAt50} of ${curve.n} seats.`
                 : ''}{' '}
-              {parity ? `Democrats reach half the seats at ${fmtPct(parity.vote)} of the vote${majority && majority.vote !== parity.vote ? ` and a majority at ${fmtPct(majority.vote)}` : ''}.` : ''}{' '}
+              {parity ? `The seats split evenly when the statewide vote is ${fmtPct(parity.vote)} Democratic and ${fmtPct(1 - parity.vote)} Republican.` : ''}{' '}
               {neutral && neutral.p50 != null
-                ? `Neutral maps drawn without partisan data give a median of ${fmtInt(neutral.p50)} Democratic-leaning seats on the 2018-24 composite; the enacted map gives ${fmtInt(neutral.enacted)}.`
+                ? `Neutral maps drawn without partisan data give a median of ${fmtInt(neutral.p50)} D · ${fmtInt(curve.n - neutral.p50)} R leaning seats on the 2018-24 composite; the enacted map gives ${fmtInt(neutral.enacted)} D · ${fmtInt(curve.n - neutral.enacted)} R.`
                 : ''}
             </p>
           </div>
@@ -426,7 +425,7 @@ export default function ResultsVsLean({ plans, contestsByYear, statewide, ensemb
             <i style={{ background: PARTY.D }} /> Democratic winner
           </span>
           <span className="legend-item">
-            <i style={{ background: PARTY.R }} /> Republican winner
+            <i style={{ background: PARTY.R, borderRadius: 0 }} /> Republican winner
           </span>
           <span className="legend-item">
             <i style={{ background: '#ffffff', border: '1.6px solid #8b87a3' }} /> No opponent (drawn at 0% or 100%)
@@ -474,11 +473,11 @@ export default function ResultsVsLean({ plans, contestsByYear, statewide, ensemb
                   </g>
                 ))}
                 {ranked.map((r, i) => (
-                  <circle key={r.district} cx={rx(i)} cy={ry(r.result)} r={r.flipped ? 5.5 : 3.6}
+                  <PartyMark key={r.district} party={r.winnerParty} x={rx(i)} y={ry(r.result)} r={r.flipped ? 5.5 : 3.6}
                     fill={r.winnerParty === 'D' ? PARTY.D : PARTY.R}
                     stroke={r.flipped ? '#1c1a2b' : 'none'} strokeWidth="1.8">
                     <title>{`${dc} ${r.district}: ${fmtPct(r.result)} D · ${cleanName(r.winnerName)}${r.flipped ? ' · flipped' : ''}`}</title>
-                  </circle>
+                  </PartyMark>
                 ))}
                 <text x={RM.left} y={RH - 10} className="axis-label">← most Republican</text>
                 <text x={RM.left + pw} y={RH - 10} textAnchor="end" className="axis-label">most Democratic →</text>
@@ -489,7 +488,7 @@ export default function ResultsVsLean({ plans, contestsByYear, statewide, ensemb
         </div>
         <div className="legend">
           <span className="legend-item"><i style={{ background: PARTY.D }} /> Democratic winner</span>
-          <span className="legend-item"><i style={{ background: PARTY.R }} /> Republican winner</span>
+          <span className="legend-item"><i style={{ background: PARTY.R, borderRadius: 0 }} /> Republican winner</span>
           {prevOnSameLines && <span className="legend-hint">Dark ring = seat flipped since {year - 2}</span>}
         </div>
       </figure>
@@ -574,8 +573,7 @@ export default function ResultsVsLean({ plans, contestsByYear, statewide, ensemb
               <g>
                 <circle cx={cx(parity.vote)} cy={cy(parity.seatShare)} r="5" fill="#6440a4" />
                 <text x={cx(parity.vote) + 10} y={cy(parity.seatShare) + 18} className="bar-value">
-                  D reach half the seats at {fmtPct(parity.vote)}
-                  {majority && majority.vote !== parity.vote ? `, a majority at ${fmtPct(majority.vote)}` : ''}
+                  seats split evenly at {fmtPct(parity.vote)} D / {fmtPct(1 - parity.vote)} R
                 </text>
               </g>
             )}
@@ -625,7 +623,7 @@ export default function ResultsVsLean({ plans, contestsByYear, statewide, ensemb
           <label htmlFor={`swing-${chamber}`}>
             What-if: move every district <strong>{Math.abs(swingPts)} pts {swingPts > 0 ? 'toward D' : swingPts < 0 ? 'toward R' : ''}</strong> from its lean
           </label>
-          <input id={`swing-${chamber}`} type="range" min="-15" max="15" step="1" value={swingPts} onChange={(e) => setSwingPts(Number(e.target.value))} />
+          <input id={`swing-${chamber}`} type="range" min="-15" max="15" value={swingPts} onChange={(e) => setSwingPts(Number(e.target.value))} />
           <span>
             → {whatIf.seatsD} D · {whatIf.seatsR} R ({whatIf.changed.length} seats differ from {year})
           </span>

@@ -30,7 +30,7 @@ const DEFAULT_STATE = {
   layout: 'vertical',
   county: null,
   precinct: null,
-  // Which map transition section 03 compares: the 2024 court remedy, or the
+  // Which map transition section C01 compares: the 2024 court remedy, or the
   // deck's own previous-map → 2021-enacted comparison.
   pair: 'remedy',
 };
@@ -167,7 +167,7 @@ export default function App() {
   );
 
   /**
-   * Section 03 can compare either published transition: the 2021-23 lines
+   * Section C01 can compare either published transition: the 2021-23 lines
    * against the 2024 court remedy, or the pre-2021 map against the 2021 enacted
    * map (the comparison FDGA/PGP's 2022 evaluation ran). Both are scored on the
    * same 2024 presidential vote, so only the lines differ.
