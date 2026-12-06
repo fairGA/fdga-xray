@@ -17,6 +17,7 @@ import VoterChoice from './components/VoterChoice';
 import SeatMix from './components/SeatMix';
 import BallotChoice from './components/BallotChoice';
 import WaveRisk from './components/WaveRisk';
+import StoryNav from './components/StoryNav';
 import PrecinctXray from './components/PrecinctXray';
 import Notes from './components/Notes';
 import { loadStory, nearestKey } from './lib/data';
@@ -314,33 +315,8 @@ export default function App() {
         </p>
       )}
 
-      <nav className="spine" aria-label="Story sections">
-        {[
-          ['swing', '01', 'The swing'],
-          ['seats', '02', 'Votes vs seats'],
-          ['county-swing', '02a', 'County swings'],
-          ['county-grid', '02b', 'County grid'],
-          ['mapswap', '03', 'The map swap'],
-          ['partisan-river', '03a', 'Landscape'],
-          ['plans', '03b', 'Plan comparison'],
-          ['benchmark', '04', 'The benchmark'],
-          ['representation', '04b', 'Representation'],
-          ['chambers', '04c', 'All chambers'],
-          ['counties', '05', 'County map'],
-          ['competition', '06', 'Competition'],
-          ['results-vs-lean', '06a', 'Results vs lean'],
-          ['voter-choice', '06b', 'Voter choice'],
-          ['seat-mix', '06c', 'Seating charts'],
-          ['ballot-choice', '06d', 'General Assembly'],
-          ['wave-risk', '06e', 'Other way'],
-          ['precincts', '07', 'Precinct X-Ray'],
-          ['notes', '08', 'Method'],
-        ].map(([id, n, label]) => (
-          <a key={id} href={`#${id}`} onClick={(e) => { e.preventDefault(); document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start', inline: 'center' }); }}>
-            <span>{n}</span> {label}
-          </a>
-        ))}
-      </nav>
+      <div className="story-layout">
+      <StoryNav watch={`${state.chamber}-${year}-${state.layout}`} />
 
       <main
         id="top"
@@ -367,8 +343,6 @@ export default function App() {
           onYear={(y) => setState((s) => ({ ...s, year: y }))}
         />
 
-        <SeatsVsVotes rows={chamberRows} year={year} chamberLabel={chamberMeta.label} />
-
         <CountySwing
           countyGeoJSON={story.counties}
           countyVotes={story.county_votes}
@@ -383,6 +357,39 @@ export default function App() {
           year={year}
           chamberLabel={chamberMeta.label}
         />
+
+        <CountyMap
+          counties={story.counties}
+          countyVotes={countyVotes}
+          chamberLabel={chamberMeta.label}
+          year={year}
+          selectedCounty={state.county}
+          onSelectCounty={(fips) => selectCounty(fips)}
+          onExplore={exploreCounty}
+        />
+
+        <SeatsVsVotes rows={chamberRows} year={year} chamberLabel={chamberMeta.label} />
+
+        <Competitiveness contests={contests} chamberLabel={chamberMeta.label} year={year} />
+
+        <ResultsVsLean
+          plans={story.plans?.[chamberMeta.key]}
+          contestsByYear={contestYears}
+          statewide={story.statewide}
+          ensemble={story.ensemble?.[chamberMeta.key]}
+          chamber={chamberMeta.key}
+          chamberLabel={chamberMeta.label}
+          year={year}
+        />
+
+        <VoterChoice
+          contestsByYear={contestYears}
+          chamber={chamberMeta.key}
+          chamberLabel={chamberMeta.label}
+          year={year}
+        />
+
+        <BallotChoice contests={story.contests} statewide={story.statewide} year={year} />
 
         <MapEffect
           effect={activeEffect}
@@ -400,12 +407,33 @@ export default function App() {
           year={year}
           chamberLabel={chamberMeta.label}
         />
+
         <PlanCompare
           plans={story.plans?.[chamberMeta.key]}
           planPairs={story.plan_pairs?.[chamberMeta.key]}
           ensemble={story.ensemble?.[chamberMeta.key]}
           chamberLabel={chamberMeta.label}
         />
+
+        <SeatMix
+          plans={story.plans?.[chamberMeta.key]}
+          contestsByYear={contestYears}
+          ensemble={story.ensemble?.[chamberMeta.key]}
+          chamber={chamberMeta.key}
+          chamberLabel={chamberMeta.label}
+          year={year}
+        />
+
+        <WaveRisk
+          plans={story.plans?.[chamberMeta.key]}
+          contestsByYear={contestYears}
+          statewide={story.statewide}
+          swingBench={story.swing_bench?.[chamberMeta.key]}
+          chamber={chamberMeta.key}
+          chamberLabel={chamberMeta.label}
+          year={year}
+        />
+
         <Benchmark ensemble={story.ensemble?.[chamberMeta.key]} chamberLabel={chamberMeta.label} />
 
         <Representation
@@ -416,51 +444,6 @@ export default function App() {
         />
 
         <ChamberBenchmark ensembles={story.ensemble} chambers={meta.chambers} />
-
-        <CountyMap
-          counties={story.counties}
-          countyVotes={countyVotes}
-          chamberLabel={chamberMeta.label}
-          year={year}
-          selectedCounty={state.county}
-          onSelectCounty={(fips) => selectCounty(fips)}
-          onExplore={exploreCounty}
-        />
-
-        <Competitiveness contests={contests} chamberLabel={chamberMeta.label} year={year} />
-        <ResultsVsLean
-          plans={story.plans?.[chamberMeta.key]}
-          contestsByYear={contestYears}
-          statewide={story.statewide}
-          ensemble={story.ensemble?.[chamberMeta.key]}
-          chamber={chamberMeta.key}
-          chamberLabel={chamberMeta.label}
-          year={year}
-        />
-        <VoterChoice
-          contestsByYear={contestYears}
-          chamber={chamberMeta.key}
-          chamberLabel={chamberMeta.label}
-          year={year}
-        />
-        <SeatMix
-          plans={story.plans?.[chamberMeta.key]}
-          contestsByYear={contestYears}
-          ensemble={story.ensemble?.[chamberMeta.key]}
-          chamber={chamberMeta.key}
-          chamberLabel={chamberMeta.label}
-          year={year}
-        />
-        <BallotChoice contests={story.contests} statewide={story.statewide} year={year} />
-        <WaveRisk
-          plans={story.plans?.[chamberMeta.key]}
-          contestsByYear={contestYears}
-          statewide={story.statewide}
-          swingBench={story.swing_bench?.[chamberMeta.key]}
-          chamber={chamberMeta.key}
-          chamberLabel={chamberMeta.label}
-          year={year}
-        />
 
         <PrecinctXray
           precincts={story.precincts}
@@ -478,6 +461,7 @@ export default function App() {
 
         <Notes meta={meta} />
       </main>
+      </div>
 
       <footer className="site-footer">
         <img src={`${import.meta.env.BASE_URL}fdga_icon.png`} alt="" width="28" height="27" />

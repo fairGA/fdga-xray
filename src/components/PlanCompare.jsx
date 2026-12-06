@@ -385,7 +385,7 @@ export default function PlanCompare({ plans, planPairs, ensemble, chamberLabel }
                 </td>
                 <td className="num">—</td>
                 <td className="num" colSpan={4}>
-                  see 04b Representation for the demographic benchmarks
+                  see D03 Representation for the demographic benchmarks
                 </td>
                 <td className="num">—</td>
               </tr>
@@ -401,8 +401,8 @@ export default function PlanCompare({ plans, planPairs, ensemble, chamberLabel }
         {Math.max(...list.map((p) => seats(p) ?? -Infinity))} Democratic seats and{' '}
         {Math.min(...list.map((p) => comp(p) ?? Infinity))} to{' '}
         {Math.max(...list.map((p) => comp(p) ?? -Infinity))} competitive seats — the same voters in
-        every column. Competitive-seat counts differ between this table and section 04 because this
-        one uses the 46.5–53.5% band FDGA/PGP reported in 2022, while section 04 uses the
+        every column. Competitive-seat counts differ between this table and section D02 because this
+        one uses the 46.5–53.5% band FDGA/PGP reported in 2022, while section D02 uses the
         scorecard&rsquo;s within-10-points test.
       </p>
 
@@ -455,7 +455,7 @@ export default function PlanCompare({ plans, planPairs, ensemble, chamberLabel }
       <p className="micro-note">
         &ldquo;Districts renumbered&rdquo; counts districts whose residents ended up predominantly in a
         differently-numbered seat: {transitions.map((t) => `${t.label.replace(/^GA /, '')} ${t.renumberedDistricts} of ${t.districts}`).join(' · ')}.
-        Section 03&rsquo;s per-district views compare <em>seat numbers</em> — district N before against
+        Section C01&rsquo;s per-district views compare <em>seat numbers</em> — district N before against
         district N after — which is the incumbent&rsquo;s-eye view the 2022 evaluation took; it is not a
         claim that the same people stayed in the same numbered seat.
       </p>

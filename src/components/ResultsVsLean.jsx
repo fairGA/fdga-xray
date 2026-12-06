@@ -260,7 +260,7 @@ export default function ResultsVsLean({ plans, contestsByYear, statewide, ensemb
         step="06a"
         kicker={`Results vs lean · ${chamberLabel}`}
         title={`Pick ${CURRENT_LINES_FROM} or later to compare results with district lean`}
-        lede={`This section compares each district's result with its lean on the lines in use since ${CURRENT_LINES_FROM}. Earlier cycles ran on different lines; section 03b compares those maps.`}
+        lede={`This section compares each district's result with its lean on the lines in use since ${CURRENT_LINES_FROM}. Earlier cycles ran on different lines; section C03 compares those maps.`}
       />
     );
   }

@@ -409,7 +409,7 @@ export default function ChamberBenchmark({ ensembles, chambers }) {
         <p>
           <strong>Where the House column is blank.</strong> The House scorecard carries no citizen
           voting-age population run, so its minority benchmarks cannot be reported against a neutral
-          range. Section 04b still counts the House&rsquo;s majority, coalition and influence districts
+          range. Section D03 still counts the House&rsquo;s majority, coalition and influence districts
           from the plan files themselves ({' '}
           <em>enacted vs previous map</em>); only the benchmark comparison is missing, and the gap is
           in the scorecard, not in the census data.

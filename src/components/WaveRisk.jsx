@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import Section from './Section';
 import FigureTools from './FigureTools';
 import { Hemicycle } from './SeatMix';
@@ -18,8 +18,114 @@ function statewideMean(statewide, from, to) {
   return rows.reduce((s, r) => s + r.d / (r.d + r.r), 0) / rows.length;
 }
 
+/* ---------------------------------------------------------------- district grid
+ * Same visual language as the county grid (A03): one square per district, the
+ * label and a signed value printed in party colour, the tint deepening with the
+ * margin, and a dark outline on every seat that changes hands. */
+const PAPER = [247, 245, 251];
+const DEM = [31, 75, 174];
+const REP = [219, 22, 35];
+const tint = (target, k) => {
+  const c = PAPER.map((p, i) => Math.round(p + (target[i] - p) * k));
+  return `rgb(${c[0]},${c[1]},${c[2]})`;
+};
+const marginFill = (dShare) => {
+  const m = dShare - 0.5;
+  const t = Math.min(1, Math.abs(m) / 0.25);
+  return tint(m > 0 ? DEM : REP, 0.1 + 0.45 * t);
+};
+const marginText = (dShare) => {
+  const m = (dShare - 0.5) * 2 * 100; // margin in points
+  return m >= 0 ? `D+${m.toFixed(0)}` : `R+${Math.abs(m).toFixed(0)}`;
+};
+
+function DistrictGrid({ rows, dc, year, chamber, chamberLabel }) {
+  const [view, setView] = useState('mirror');
+  const [sort, setSort] = useState('district');
+  const [hover, setHover] = useState(null);
+  const value = (r) => (view === 'mirror' ? r.mirror : r.est);
+  const party = (r) => (view === 'mirror' ? r.mirrorParty : r.winnerParty);
+  const cells = useMemo(() => {
+    const list = [...rows];
+    if (sort === 'margin') list.sort((a, b) => a.est - b.est);
+    return list;
+  }, [rows, sort]);
+  const n = rows.length;
+  const COLS = n > 100 ? 15 : n > 30 ? 8 : 7;
+  const W = 1160;
+  const GAP = 5;
+  const cw = (W - 28 - GAP * (COLS - 1)) / COLS;
+  const CH = n > 100 ? 44 : 56;
+  const nRows = Math.ceil(n / COLS);
+  const H = 14 + nRows * (CH + GAP) + 10;
+  const flips = rows.filter((r) => r.winnerParty !== r.mirrorParty).length;
+  const seatsD = rows.filter((r) => party(r) === 'D').length;
+
+  return (
+    <figure className="chart">
+      <FigureTools
+        name={`district-grid-${view}-${chamber}-${year}`}
+        title={`${chamberLabel}: every district, ${view === 'mirror' ? 'with the swing reversed' : `${year} result`}`}
+        subtitle="One square per district; tint = margin; dark outline = seat changes hands when the swing is reversed"
+        data={() =>
+          cells.map((r) => ({
+            district: `${dc} ${r.district}`,
+            winner: r.winnerName,
+            winner_party: r.winnerParty,
+            uncontested: r.uncontested,
+            dem_two_party_result_or_estimate: share(r.est),
+            mirror_dem_two_party: share(r.mirror),
+            mirror_winner_party: r.mirrorParty,
+            changes_hands: r.winnerParty !== r.mirrorParty,
+          }))
+        }
+      />
+      <figcaption>
+        {view === 'mirror'
+          ? `Swing reversed: ${seatsD} D · ${n - seatsD} R. Outlined: ${flips === 1 ? 'the 1 seat that changes' : `the ${flips} seats that change`} hands.`
+          : `${year} as it happened: ${seatsD} D · ${n - seatsD} R. Outlined: ${flips === 1 ? 'the 1 seat' : `the ${flips} seats`} a reversed swing would flip.`}
+      </figcaption>
+      <div className="chart-toggle" role="group" aria-label="Grid view">
+        <span>Show:</span>
+        {[['actual', `${year} result`], ['mirror', 'Swing reversed']].map(([k, l]) => (
+          <button key={k} type="button" className={view === k ? 'is-active' : ''} aria-pressed={view === k} onClick={() => setView(k)}>{l}</button>
+        ))}
+        <span>Order:</span>
+        {[['district', 'District number'], ['margin', `By ${year} margin`]].map(([k, l]) => (
+          <button key={k} type="button" className={sort === k ? 'is-active' : ''} aria-pressed={sort === k} onClick={() => setSort(k)}>{l}</button>
+        ))}
+      </div>
+      <div className="chart-scroll">
+        <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Grid of ${n} ${chamberLabel} districts`}>
+          {cells.map((r, i) => {
+            const x = 14 + (i % COLS) * (cw + GAP);
+            const y = 14 + Math.floor(i / COLS) * (CH + GAP);
+            const v = value(r);
+            const flip = r.winnerParty !== r.mirrorParty;
+            const ink = party(r) === 'D' ? '#1f4bae' : '#b3121d';
+            return (
+              <g key={r.district} onMouseEnter={() => setHover(r)} onMouseLeave={() => setHover(null)}>
+                <title>{`${dc} ${r.district} · ${r.winnerName} (${r.winnerParty})\n${year}: ${r.uncontested ? 'unopposed (est.) ' : ''}${fmtPct(r.est)} D\nSwing reversed: ${fmtPct(r.mirror)} D → ${r.mirrorParty}${flip ? ' (changes hands)' : ''}`}</title>
+                <rect x={x} y={y} width={cw} height={CH} rx="6" fill={marginFill(v)} stroke={flip ? '#1c1a2b' : 'none'} strokeWidth={flip ? 2.4 : 0} />
+                <text x={x + cw / 2} y={y + CH / 2 - 3} textAnchor="middle" fontSize="10" fontWeight="600" fill="#1c1a2b">{dc} {r.district}</text>
+                <text x={x + cw / 2} y={y + CH / 2 + 11} textAnchor="middle" fontSize="10" fontWeight="700" fill={ink}>{marginText(v)}</text>
+              </g>
+            );
+          })}
+        </svg>
+      </div>
+      <div className="legend">
+        <span className="legend-item"><i style={{ background: marginFill(0.7) }} /> Democratic seat (deeper = wider margin)</span>
+        <span className="legend-item"><i style={{ background: marginFill(0.3) }} /> Republican seat</span>
+        <span className="legend-item"><i style={{ background: '#fff', border: '2px solid #1c1a2b' }} /> Changes hands when the swing is reversed</span>
+        {hover && <span className="legend-hint">{dc} {hover.district}: {fmtPct(hover.est)} D in {year} → {fmtPct(hover.mirror)} D reversed</span>}
+      </div>
+    </figure>
+  );
+}
+
 /**
- * Section 06e: "it could have gone the other way". The same lines, the same
+ * Section D01 (was 06e): "it could have gone the other way". The same lines, the same
  * voters, the year's swing reversed. Written for any majority: whichever party
  * won the year, it shows how the map would treat them in the opposite wave, and
  * how a neutral map would treat both sides under the same swings.
@@ -233,6 +339,8 @@ export default function WaveRisk({ plans, contestsByYear, statewide, swingBench,
           </details>
         )}
       </figure>
+
+      <DistrictGrid rows={m.rows} dc={dc} year={year} chamber={chamber} chamberLabel={chamberLabel} />
 
       <figure className="chart">
         <FigureTools

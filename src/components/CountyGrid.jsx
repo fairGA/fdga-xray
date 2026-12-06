@@ -213,8 +213,8 @@ export default function CountyGrid({ countyVotes, electionKey, year, chamberLabe
             </div>
           </dl>
           <p className="micro-note">
-            Shifts are measured on the two-party Democratic share, the same measure as sections 01
-            and 02a. Very large county swings in a legislative race usually mean one party fielded no
+            Shifts are measured on the two-party Democratic share, the same measure as sections A01
+            and A02. Very large county swings in a legislative race usually mean one party fielded no
             candidate in one of the two elections, not that every voter changed sides — hover a square
             to check the underlying percentages.
           </p>
