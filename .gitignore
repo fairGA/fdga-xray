@@ -9,3 +9,4 @@
 wsl.*
 dist/
 node_modules/
+.aider*
