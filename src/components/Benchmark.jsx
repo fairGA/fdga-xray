@@ -258,10 +258,7 @@ export default function Benchmark({ ensemble, chamberLabel }) {
   const x = (pct) => M.left + (Math.max(0, Math.min(100, pct)) / 100) * plotW;
   const baseline = H - M.bottom;
 
-  const title =
-    outside.length === 0
-      ? 'Every test lands inside the range a neutral process produces'
-      : `${outside.length} of ${metrics.length} tests land outside the range a neutral process produces`;
+  const title = `${chamberLabel}: enacted map compared with ${fmtInt(run.draws)} ensemble maps`;
 
   const compOutside = comp ? isOutside(comp) : false;
   const gradeList = metrics.filter((m) => m.grade);
@@ -269,9 +266,9 @@ export default function Benchmark({ ensemble, chamberLabel }) {
   return (
     <Section
       id="benchmark"
-      kicker={`The benchmark · ${chamberLabel}`}
+      kicker={`Ensemble benchmark · ${chamberLabel}`}
       title={title}
-      lede={`FDGA scored this map against ${fmtInt(run.draws)} alternative maps drawn by a computer that was never shown party registration, past results, or race. Inside the shaded band, geography alone could have produced the result. Outside it, fewer than 5 in 100 neutral maps land where this one does.`}
+      lede={`The enacted map scored against ${fmtInt(run.draws)} alternative maps drawn by computer without party registration, past results or race data. The shaded band is the 5th–95th percentile of the ensemble; ${outside.length} of ${metrics.length} metrics fall outside it.`}
       aside={
         <>
           <div className="aside-block">
@@ -290,7 +287,7 @@ export default function Benchmark({ ensemble, chamberLabel }) {
                 <dd>{run.election || '2018–2024 composite'}</dd>
               </div>
               <div>
-                <dt>Tests outside the band</dt>
+                <dt>Metrics outside the band</dt>
                 <dd>
                   {outside.length} of {metrics.length}
                 </dd>
@@ -299,7 +296,7 @@ export default function Benchmark({ ensemble, chamberLabel }) {
           </div>
 
           <div className="aside-block">
-            <p className="aside-title">Competition, in the scorecard&rsquo;s words</p>
+            <p className="aside-title">Competition: scorecard summary</p>
             <blockquote className="bench-quote">
               “{(comp?.takeaway || '')
                 .replace('district(s)', Number(comp?.enacted) === 1 ? 'district' : 'districts')
@@ -307,15 +304,15 @@ export default function Benchmark({ ensemble, chamberLabel }) {
             </blockquote>
             {comp && (
               <p className="micro-note">
-                In plain terms: {Math.round((1 - (comp.pctRank || 0)) * 100)}% of neutral maps keep
-                more seats competitive than this one.
+                {Math.round((1 - (comp.pctRank || 0)) * 100)}% of ensemble maps have more competitive
+                seats than the enacted map.
               </p>
             )}
           </div>
 
           {ensemble.benchmarks?.muni_splits && (
             <div className="aside-block">
-              <p className="aside-title">One measure where the map does well</p>
+              <p className="aside-title">Municipal splits</p>
               <p className="micro-note">
                 {ensemble.benchmarks.muni_splits.enacted} cities and towns are split across
                 districts — the {ordinal(ensemble.benchmarks.muni_splits.pctRank)} percentile of
@@ -324,8 +321,8 @@ export default function Benchmark({ ensemble, chamberLabel }) {
                   0,
                   Math.round((1 - (ensemble.benchmarks.muni_splits.pctRank || 0)) * 100),
                 )}
-                % of them). Keeping communities whole and drawing competitive districts can pull
-                in opposite directions; a fair map has to weigh both.
+                % of them). Keeping municipalities whole and the number of competitive districts can
+                trade off against each other.
               </p>
             </div>
           )}
@@ -393,11 +390,11 @@ export default function Benchmark({ ensemble, chamberLabel }) {
         <FigureTools
           name={`benchmark-percentiles-${ensemble.chamber}`}
           title={`${chamberLabel}: where the enacted map falls among neutral maps`}
-          subtitle={`Percentile rank of the enacted ${chamberLabel} map on ${metrics.length} fairness tests, against ${fmtInt(run.draws)} neutral maps`}
+          subtitle={`Percentile rank of the enacted ${chamberLabel} map on ${metrics.length} metrics, against ${fmtInt(run.draws)} neutral maps`}
           data={() => metricRows(metrics, chamberLabel, run)}
         />
         <figcaption>
-          Where the enacted map sits among {fmtInt(run.draws)} maps drawn without politics
+          Where the enacted map sits among {fmtInt(run.draws)} maps drawn without partisan data
         </figcaption>
         <div className="chart-scroll">
           <svg
@@ -530,9 +527,9 @@ export default function Benchmark({ ensemble, chamberLabel }) {
       </figure>
 
       <p className="micro-note">
-        Each row is one test; the dot is where the enacted map ranks. A dot left of the band ranks
-        with the bottom 5% of neutral maps, a dot right of it with the top 5%. Neither direction is
-        inherently partisan — read the label to see which way the test runs.
+        Each row is one metric; the dot is where the enacted map ranks. A dot left of the band ranks
+        with the bottom 5% of ensemble maps, a dot right of it with the top 5%. Direction is not
+        partisan in itself; each label states what the metric measures.
       </p>
 
       <HistFigure
@@ -540,21 +537,21 @@ export default function Benchmark({ ensemble, chamberLabel }) {
         ensemble={ensemble}
         chamberLabel={chamberLabel}
         caption="Seats decided by under 10 points: the neutral range, the “A” band and the enacted map"
-        note="A neutral process keeps more seats competitive than this map does in most, though not all, chambers."
+        note="Histogram of the ensemble; the marker is the enacted map."
       />
 
       <HistFigure
         metric={demSeats}
         ensemble={ensemble}
         chamberLabel={chamberLabel}
-        caption="Seats leaning Democratic: the neutral range, the “A” band and the enacted map"
-        note="This is a measuring stick for seat–vote proportionality, not a target: the question is whether the enacted map sits where geography alone would put it."
+        caption="Seats leaning D (the remainder lean R): the neutral range, the “A” band and the enacted map"
+        note="Histogram of the ensemble; the marker is the enacted map. The ensemble range is a reference, not a target."
       />
 
       {gradeList.length > 0 && (
         <div className="table-scroll">
           <table className="metric-table">
-            <caption>Every fairness test, side by side — the enacted map against both benchmark ranges</caption>
+            <caption>All metrics — the enacted map against both benchmark ranges</caption>
             <thead>
               <tr>
                 <th scope="col">Metric</th>
@@ -594,36 +591,30 @@ export default function Benchmark({ ensemble, chamberLabel }) {
       )}
 
       <p className="micro-note">
-        Two benchmark ranges are shown for every test, exactly as the 2022 FDGA / Princeton
-        Gerrymandering Project evaluation did: the range the neutral ensemble actually produces
+        Two benchmark ranges are shown for every metric, as in the 2022 FDGA / Princeton
+        Gerrymandering Project evaluation: the range the ensemble produces
         (5th–95th percentile of {fmtInt(run.draws)} maps), and the narrower band a plan must land in
-        to earn the scorecard&rsquo;s top grade. Landing inside the first but outside the second is
-        the usual result — it means the map is not an outlier, but it is not best practice either.
+        to earn the scorecard&rsquo;s top grade.
       </p>
 
       <div className="law-note">
         <p>
-          <strong>What this can and cannot say.</strong> The benchmark compares this map with plans
-          drawn at random from Georgia&rsquo;s geography. It shows whether an outcome is typical, not
-          why any line was drawn. A map can land outside the band for reasons that have nothing to do
-          with party — protecting an incumbent, keeping a county whole, or complying with the Voting
-          Rights Act. The benchmark is a smoke alarm, not a verdict.
+          <strong>Scope.</strong> The benchmark compares this map with plans drawn at random from
+          Georgia&rsquo;s geography. It shows whether an outcome is typical of the ensemble, not why any
+          line was drawn. A map can fall outside the band for non-partisan reasons, such as protecting
+          incumbents, keeping counties whole, or complying with the Voting Rights Act.
         </p>
         <p>
-          <strong>Why both parties&rsquo; safe-seat counts are shown.</strong> Packing either
-          party&rsquo;s voters into fewer districts shrinks competition. Showing both counts is the
-          symmetry test: when one party&rsquo;s safe seats sit far above the neutral median and the
-          other&rsquo;s sit near it, the map is turning votes into seats at different rates. That is
-          a statement about the lines, not about the voters who live inside them.
+          <strong>Safe-seat counts for both parties.</strong> Both are shown so they can be compared
+          with the ensemble median side by side. A large difference between the two parties&rsquo;
+          deviations from the median indicates asymmetric conversion of votes into seats.
         </p>
         <p>
           <strong>A composite, not a single election.</strong> These scores use six elections from
-          2018 to 2024. The rest of this page counts one election at a time. Where the two disagree,
-          both are shown; they answer different questions, and neither is wrong.
+          2018 to 2024. Other sections count one election at a time; where the two differ, both are shown.
         </p>
         <p>
-          <strong>No court has to call this unlawful for it to matter.</strong> Federal courts cannot
-          hear partisan-gerrymandering claims at all (
+          <strong>Legal context.</strong> Federal courts do not hear partisan-gerrymandering claims (
           <a
             href="https://www.supremecourt.gov/opinions/18pdf/18-422_9ol1.pdf"
             target="_blank"
@@ -631,8 +622,7 @@ export default function Benchmark({ ensemble, chamberLabel }) {
           >
             Rucho v. Common Cause
           </a>
-          ), so the benchmark is where the public argument happens. It measures how far the map sits
-          from what geography alone would produce — and leaves the conclusion to the reader.
+          ). The benchmark measures how far the map sits from the ensemble range.
         </p>
       </div>
     </Section>

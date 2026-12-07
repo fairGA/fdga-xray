@@ -2,7 +2,7 @@ import React, { useMemo } from 'react';
 import Section from './Section';
 import FigureTools from './FigureTools';
 import PartyMark from './PartyMark';
-import { countyShifts, resolveCountyComparison } from '../lib/data';
+import { countyShifts, fmtLead, resolveCountyComparison } from '../lib/data';
 import { countyShiftRows } from '../lib/tabular';
 
 /** Smallest "nice" axis bound that covers the data: 0.25, 0.5, 1, 2 or 5. */
@@ -102,7 +102,7 @@ export default function CountySwing({ countyGeoJSON, countyVotes, electionKey, y
         <FigureTools
           name={`county-swing-${electionKey}-${comparison.prev}-${comparison.curr}`}
           title="County vote shifts"
-          subtitle={`Democratic share change by county, ${comparison.prev} → ${comparison.curr}`}
+          subtitle={`Change in two-party vote share by county, ${comparison.prev} → ${comparison.curr}`}
           data={() => countyShiftRows(arrows, electionKey, comparison)}
         />
         <figcaption>Vote shift from {comparison.prev} to {comparison.curr}, sorted by magnitude</figcaption>
@@ -167,8 +167,8 @@ export default function CountySwing({ countyGeoJSON, countyVotes, electionKey, y
                       <g key={a.county}>
                         <title>
                           {`${a.county} County: ${shiftLabel(a.shift)} pts ` +
-                            `(${comparison.prev}: ${(a.prevPct * 100).toFixed(1)}% D → ` +
-                            `${comparison.curr}: ${(a.currPct * 100).toFixed(1)}% D)`}
+                            `(${comparison.prev}: ${fmtLead(a.prevPct)} → ` +
+                            `${comparison.curr}: ${fmtLead(a.currPct)})`}
                         </title>
                         <line x1={zeroX} x2={tipX} y1={yc} y2={yc} stroke={color} strokeWidth="1.4" opacity="0.75" />
                         <PartyMark party={a.shift >= 0 ? 'D' : 'R'} x={tipX} y={yc} r={3.1} fill={color} />
@@ -217,10 +217,9 @@ export default function CountySwing({ countyGeoJSON, countyVotes, electionKey, y
       </figure>
 
       <div className="story-footer">
-        <strong>{comparison.prev} baseline:</strong> the same two-party measure as “The swing” ·{' '}
-        <strong>{comparison.curr}:</strong> same measure. Shift = {comparison.curr} Democratic share minus{' '}
-        {comparison.prev} Democratic share, in percentage points; all {arrows.length} counties shown, largest
-        swings first.
+        <strong>Measure:</strong> two-party vote share, the same measure as section A01. Shift = change in
+        two-party share from {comparison.prev} to {comparison.curr}, in percentage points, labelled with the party
+        whose share rose (D or R); all {arrows.length} counties shown, largest shifts first.
       </div>
     </Section>
   );

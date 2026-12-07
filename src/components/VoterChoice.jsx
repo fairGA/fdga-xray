@@ -63,14 +63,14 @@ export default function VoterChoice({ contestsByYear, chamber, chamberLabel, yea
     <Section
       id="voter-choice"
       kicker={`Voter choice · ${chamberLabel}`}
-      title={`In ${sel.year}, ${sel.uncontested} of ${sel.total} ${chamberLabel} seats had only one name on the ballot`}
-      lede={`Across ${cycles.length} cycles since ${first.year}, an average of ${fmtPct(avgUnc, 0)} of ${chamberLabel} seats went uncontested. In ${sel.year}, ${sel.close} races were decided within ${Math.round(CLOSE_MARGIN * 100)} points and ${sel.safe} were contested but not close.`}
+      title={`${chamberLabel}: uncontested, contested and close races, ${sel.year}`}
+      lede={`In ${sel.year}, ${sel.uncontested} of ${sel.total} ${chamberLabel} seats had one candidate on the ballot. Across ${cycles.length} cycles since ${first.year}, an average of ${fmtPct(avgUnc, 0)} of ${chamberLabel} seats went uncontested. In ${sel.year}, ${sel.close} races were decided within ${Math.round(CLOSE_MARGIN * 100)} points and ${sel.safe} were contested but not close.`}
       footer="Source: fdga/contests. Uncontested = one candidate on the ballot, write-ins aside. Close = winner's margin over the runner-up of 7 points or less, measured on all votes cast. 2002 House used multi-member districts, so its race count is lower."
     >
       <figure className="chart">
         <FigureTools
           name={`voter-choice-${chamber}`}
-          title={`${chamberLabel}: how many voters had a real choice, every cycle`}
+          title={`${chamberLabel}: uncontested, contested and close races, every cycle`}
           subtitle="Share of seats with no opponent, contested but not close, and close (within 7 points)"
           data={() =>
             cycles.map((c) => ({

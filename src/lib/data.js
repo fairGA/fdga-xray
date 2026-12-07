@@ -113,6 +113,31 @@ export const fmtInt = (n) => (n == null || Number.isNaN(n) ? '—' : intFmt.form
 export const fmtPct = (v, digits = 1) =>
   v == null || Number.isNaN(v) ? '—' : `${(v * 100).toFixed(digits)}%`;
 
+/**
+ * Party-neutral share label: name whichever party leads, with its two-party
+ * share, so no party is the default frame. 0.532 → "53.2% D", 0.47 → "53.0% R".
+ * @param {number|null} pctD two-party share held by the Democratic candidate (0–1)
+ * @param {number} [digits=1] decimals
+ * @returns {string}
+ */
+export function fmtLead(pctD, digits = 1) {
+  if (pctD == null || Number.isNaN(pctD)) return '—';
+  if (Math.abs(pctD - 0.5) < 0.5 * 10 ** -(digits + 2)) return `${(50).toFixed(digits)}% each`;
+  return pctD > 0.5 ? `${(pctD * 100).toFixed(digits)}% D` : `${((1 - pctD) * 100).toFixed(digits)}% R`;
+}
+
+/**
+ * Symmetric axis tick for a two-party share axis: 0.6 → "60% D", 0.4 → "60% R",
+ * 0.5 → "50%". Each side of the axis is labelled with the party that leads there.
+ * @param {number} t tick value as a two-party Democratic share (0–1)
+ * @returns {string}
+ */
+export function leanTick(t) {
+  const pct = Math.round(Math.abs(t - 0.5) * 100 + 50);
+  if (Math.abs(t - 0.5) < 1e-9) return '50%';
+  return `${pct}% ${t > 0.5 ? 'D' : 'R'}`;
+}
+
 /** Format a signed point gap, e.g. +3.2 pts. */
 export const fmtPts = (v, digits = 1) =>
   v == null || Number.isNaN(v) ? '—' : `${v > 0 ? '+' : ''}${(v * 100).toFixed(digits)} pts`;

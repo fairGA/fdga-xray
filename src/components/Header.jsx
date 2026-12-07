@@ -26,6 +26,8 @@ export default function Header({
   onExportPng,
   onExportPdf,
   exporting,
+  view,
+  onView,
 }) {
   const chambers = meta.chambers;
   const elections = meta.elections;
@@ -42,7 +44,26 @@ export default function Header({
         </a>
 
         <div className="masthead-actions">
-          <div className="segmented" role="group" aria-label="Story flow direction">
+          <div className="segmented" role="group" aria-label="Which view">
+            <button
+              type="button"
+              className={view === 'report' ? 'is-active' : ''}
+              aria-pressed={view === 'report'}
+              onClick={() => onView('report')}
+            >
+              Full report
+            </button>
+            <button
+              type="button"
+              className={view === 'townhall' ? 'is-active' : ''}
+              aria-pressed={view === 'townhall'}
+              onClick={() => onView('townhall')}
+            >
+              Town Hall 2026
+            </button>
+          </div>
+          {view === 'report' && (
+          <div className="segmented" role="group" aria-label="Report flow direction">
             <button
               type="button"
               className={layout === 'vertical' ? 'is-active' : ''}
@@ -60,14 +81,15 @@ export default function Header({
               Horizontal flow
             </button>
           </div>
+          )}
 
-          <div className="export-group" role="group" aria-label="Export this story">
+          <div className="export-group" role="group" aria-label="Export this report">
             <button
               type="button"
               className="ghost-button"
               onClick={onExportPng}
               disabled={exporting}
-              title="Download the entire story as one PNG image"
+              title="Download the entire report as one PNG image"
             >
               {exporting ? 'Preparing…' : 'Report PNG'}
             </button>
@@ -75,7 +97,7 @@ export default function Header({
               type="button"
               className="ghost-button"
               onClick={onExportPdf}
-              title="Save the entire story as a PDF (opens your browser's print dialog)"
+              title="Save the entire report as a PDF (opens your browser's print dialog)"
             >
               Report PDF
             </button>
@@ -89,7 +111,8 @@ export default function Header({
         </div>
       </div>
 
-      <div className="filterbar" role="group" aria-label="Global story filters">
+      {view === 'report' && (
+      <div className="filterbar" role="group" aria-label="Global report filters">
         <label className="field">
           <span>Chamber</span>
           <select value={chamber} onChange={(e) => onChamber(e.target.value)}>
@@ -131,6 +154,7 @@ export default function Header({
           to walk from state → county → precinct.
         </p>
       </div>
+      )}
     </header>
   );
 }

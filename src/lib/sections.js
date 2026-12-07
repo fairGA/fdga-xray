@@ -6,20 +6,20 @@
 export const GROUPS = [
   {
     key: 'A',
-    label: 'What happened',
+    label: 'Results',
     sections: [
-      ['swing', 'The swing'],
+      ['swing', 'Statewide vote'],
       ['county-swing', 'County swings'],
       ['county-grid', 'County grid'],
       ['counties', 'County map'],
-      ['seats', 'Votes vs seats'],
-      ['competition', 'Competition'],
+      ['seats', 'Votes and seats'],
+      ['competition', 'Race margins'],
       ['results-vs-lean', 'Results vs lean'],
     ],
   },
   {
     key: 'B',
-    label: 'Voter choice',
+    label: 'Contested races',
     sections: [
       ['voter-choice', 'Uncontested seats'],
       ['ballot-choice', 'General Assembly'],
@@ -27,27 +27,27 @@ export const GROUPS = [
   },
   {
     key: 'C',
-    label: 'How the maps shape results',
+    label: 'Maps compared',
     sections: [
-      ['mapswap', 'The map swap'],
-      ['partisan-river', 'Landscape'],
+      ['mapswap', 'Map change'],
+      ['partisan-river', 'District shares'],
       ['plans', 'Plan comparison'],
       ['seat-mix', 'Seating charts'],
     ],
   },
   {
     key: 'D',
-    label: 'Fair maps',
+    label: 'Benchmarks',
     sections: [
-      ['wave-risk', 'The other way'],
-      ['benchmark', 'The benchmark'],
+      ['wave-risk', 'Swing scenarios'],
+      ['benchmark', 'Ensemble benchmark'],
       ['representation', 'Representation'],
       ['chambers', 'All chambers'],
     ],
   },
   {
     key: 'E',
-    label: 'Explore & method',
+    label: 'Precincts & method',
     sections: [
       ['precincts', 'Precinct X-Ray'],
       ['notes', 'Method'],

@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import Section from './Section';
 import FigureTools from './FigureTools';
 import PartyMark from './PartyMark';
-import { fmtInt, fmtPct, PARTY } from '../lib/data';
+import { fmtInt, fmtLead, fmtPct, leanTick, PARTY } from '../lib/data';
 import { districtPrefix, share, twoParty } from '../lib/tabular';
 
 /** First cycle fought on the lines the "current" plan describes. */
@@ -269,41 +269,37 @@ export default function ResultsVsLean({ plans, contestsByYear, statewide, ensemb
     <Section
       id="results-vs-lean"
       kicker={`Results vs lean · ${chamberLabel} · ${year}`}
-      title={
-        stats.against.length === 0
-          ? `Every ${chamberLabel} seat went the way its lines lean`
-          : `${stats.against.length} of ${rows.length} ${chamberLabel} seats went against their lean`
-      }
-      lede={`Democrats won ${stats.seatsD} and Republicans ${stats.seatsR} of ${rows.length} seats in ${year}. On the ${lean.label} measure, ${stats.leanD} districts lean Democratic and ${stats.leanR} lean Republican. ${stats.uncontested} seats had no opponent on the ballot, and ${stats.close} of the ${stats.contested} contested races finished within ${Math.round(CLOSE_MARGIN * 100)} points.`}
+      title={`${chamberLabel} ${year}: district results compared with district lean`}
+      lede={`Democrats won ${stats.seatsD} and Republicans ${stats.seatsR} of ${rows.length} seats in ${year}. On the ${lean.label} measure, ${stats.leanD} districts lean Democratic and ${stats.leanR} lean Republican. ${stats.uncontested} seats had no opponent on the ballot, and ${stats.close} of the ${stats.contested} contested races finished within ${Math.round(CLOSE_MARGIN * 100)} points. ${stats.against.length} of ${rows.length} seats were won by the party opposite the district's lean.`}
       footer={`Sources: ${year} results from fdga/contests (county-level returns aggregated to districts); district lean from the current plan file scored on ${lean.long}. Two-party share = D ÷ (D + R). Seats-votes curves use uniform swing: every district moves by the same amount as the statewide vote.`}
       aside={
         <>
           <div className="aside-block">
-            <h3>Seats that broke with their lean</h3>
+            <h3>Seats won by the party opposite the lean</h3>
             {stats.against.length ? (
               <ul className="rank-list">
                 {stats.against.map((r) => (
                   <li key={r.district}>
                     <span>
-                      {dc} {r.district}: {r.winnerParty} won a seat leaning {r.leanParty} ({fmtPct(r.lean)} D lean,{' '}
-                      {r.result == null ? 'unopposed' : `${fmtPct(r.result)} D result`})
+                      {dc} {r.district}: {r.winnerParty} won a seat leaning {r.leanParty} (lean {fmtLead(r.lean)},{' '}
+                      {r.result == null ? 'unopposed' : `result ${fmtLead(r.result)}`})
                     </span>
                   </li>
                 ))}
               </ul>
             ) : (
-              <p className="micro-note">None. Every winner matched the district&rsquo;s lean.</p>
+              <p className="micro-note">None in {year}.</p>
             )}
           </div>
           <div className="aside-block">
-            <h3>Reading the curve</h3>
+            <h3>Seats-votes curve values</h3>
             <p className="micro-note">
-              A map where seats track votes crosses 50% of seats at 50% of the vote. {at50
+              Reference: a curve through 50% of seats at 50% of the vote is symmetric. {at50
                 ? `At an even 50-50 statewide vote, the current lines give Democrats ${at50.seats} and Republicans ${rAt50} of ${curve.n} seats.`
                 : ''}{' '}
               {parity ? `The seats split evenly when the statewide vote is ${fmtPct(parity.vote)} Democratic and ${fmtPct(1 - parity.vote)} Republican.` : ''}{' '}
               {neutral && neutral.p50 != null
-                ? `Neutral maps drawn without partisan data give a median of ${fmtInt(neutral.p50)} D · ${fmtInt(curve.n - neutral.p50)} R leaning seats on the 2018-24 composite; the enacted map gives ${fmtInt(neutral.enacted)} D · ${fmtInt(curve.n - neutral.enacted)} R.`
+                ? `Ensemble maps drawn without partisan data give a median of ${fmtInt(neutral.p50)} D · ${fmtInt(curve.n - neutral.p50)} R leaning seats on the 2018-24 composite; the enacted map gives ${fmtInt(neutral.enacted)} D · ${fmtInt(curve.n - neutral.enacted)} R.`
                 : ''}
             </p>
           </div>
@@ -350,7 +346,7 @@ export default function ResultsVsLean({ plans, contestsByYear, statewide, ensemb
         <FigureTools
           name={`results-vs-lean-${chamber}-${year}-${leanKey}`}
           title={`${chamberLabel} ${year}: each district's result against its lean`}
-          subtitle={`x = district lean (${lean.label}), y = ${year} Democratic two-party result; hollow marks at the edges = no opponent`}
+          subtitle={`x = district lean (${lean.label}), y = ${year} two-party result; above/right of 50% = D share higher, below/left = R share higher; hollow marks at the edges = no opponent`}
           data={tableRows}
         />
         <figcaption>Every district: how it leans (across) and how it voted in {year} (up)</figcaption>
@@ -358,7 +354,7 @@ export default function ResultsVsLean({ plans, contestsByYear, statewide, ensemb
           <svg
             viewBox={`0 0 ${W} ${H}`}
             role="img"
-            aria-label={`Scatter plot of ${rows.length} ${chamberLabel} districts: district lean against the ${year} Democratic two-party result`}
+            aria-label={`Scatter plot of ${rows.length} ${chamberLabel} districts: district lean against the ${year} two-party result`}
           >
             <rect x={sx(0.5)} y={M.top} width={sx(1) - sx(0.5)} height={sy(0.5) - M.top} fill={PARTY.D} opacity="0.04" />
             <rect x={M.left} y={sy(0.5)} width={sx(0.5) - M.left} height={M.top + plotH - sy(0.5)} fill={PARTY.R} opacity="0.04" />
@@ -367,10 +363,10 @@ export default function ResultsVsLean({ plans, contestsByYear, statewide, ensemb
                 <line x1={sx(t)} x2={sx(t)} y1={M.top} y2={M.top + plotH} className={t === 0.5 ? 'zero-line' : 'gridline'} />
                 <line x1={M.left} x2={M.left + plotW} y1={sy(t)} y2={sy(t)} className={t === 0.5 ? 'zero-line' : 'gridline'} />
                 <text x={sx(t)} y={M.top + plotH + 18} textAnchor="middle" className="axis-label">
-                  {Math.round(t * 100)}%
+                  {leanTick(t)}
                 </text>
                 <text x={M.left - 8} y={sy(t) + 4} textAnchor="end" className="axis-label">
-                  {Math.round(t * 100)}%
+                  {leanTick(t)}
                 </text>
               </g>
             ))}
@@ -379,14 +375,14 @@ export default function ResultsVsLean({ plans, contestsByYear, statewide, ensemb
               result = lean
             </text>
             <text x={M.left + plotW / 2} y={H - 12} textAnchor="middle" className="axis-label">
-              District lean: Democratic two-party share, {lean.label} →
+              District lean: two-party share, {lean.label} (R ← → D)
             </text>
             <text
               transform={`translate(18 ${M.top + plotH / 2}) rotate(-90)`}
               textAnchor="middle"
               className="axis-label"
             >
-              {year} result: Democratic two-party share →
+              {year} result: two-party share (R ↓ ↑ D)
             </text>
             <text x={sx(0.98)} y={M.top + 14} textAnchor="end" className="axis-label">
               leans D, won by D
@@ -437,7 +433,7 @@ export default function ResultsVsLean({ plans, contestsByYear, statewide, ensemb
       <figure className="chart">
         <FigureTools
           name={`ranked-results-${chamber}-${year}`}
-          title={`${chamberLabel} ${year}: every contested district, ordered by Democratic share`}
+          title={`${chamberLabel} ${year}: every contested district, ordered by two-party share`}
           subtitle="Band = competitive range (46.5-53.5%); color = winner"
           data={() =>
             ranked.map((r, i) => ({
@@ -452,31 +448,31 @@ export default function ResultsVsLean({ plans, contestsByYear, statewide, ensemb
           }
         />
         <figcaption>
-          {ranked.length} contested races, lowest to highest Democratic share. {ranked.filter((r) => Math.abs(r.result - 0.5) <= PROJECTED_BAND).length} landed inside the competitive band.
+          {ranked.length} contested races, ordered from highest Republican share to highest Democratic share. {ranked.filter((r) => Math.abs(r.result - 0.5) <= PROJECTED_BAND).length} landed inside the competitive band.
         </figcaption>
         <div className="chart-scroll">
           {(() => {
             const RW = 1160;
             const RH = 360;
-            const RM = { top: 20, right: 24, bottom: 40, left: 56 };
+            const RM = { top: 20, right: 24, bottom: 40, left: 66 };
             const pw = RW - RM.left - RM.right;
             const ph = RH - RM.top - RM.bottom;
             const rx = (i) => RM.left + (ranked.length <= 1 ? pw / 2 : (i / (ranked.length - 1)) * pw);
             const ry = (v) => RM.top + ph - v * ph;
             return (
-              <svg viewBox={`0 0 ${RW} ${RH}`} role="img" aria-label={`${ranked.length} contested ${chamberLabel} districts ordered by Democratic two-party share`}>
+              <svg viewBox={`0 0 ${RW} ${RH}`} role="img" aria-label={`${ranked.length} contested ${chamberLabel} districts ordered by two-party vote share`}>
                 <rect x={RM.left} width={pw} y={ry(0.5 + PROJECTED_BAND)} height={ry(0.5 - PROJECTED_BAND) - ry(0.5 + PROJECTED_BAND)} fill="#6440a4" opacity="0.09" />
                 {[0, 0.25, 0.5, 0.75, 1].map((t) => (
                   <g key={t}>
                     <line x1={RM.left} x2={RM.left + pw} y1={ry(t)} y2={ry(t)} className={t === 0.5 ? 'zero-line' : 'gridline'} />
-                    <text x={RM.left - 8} y={ry(t) + 4} textAnchor="end" className="axis-label">{Math.round(t * 100)}%</text>
+                    <text x={RM.left - 8} y={ry(t) + 4} textAnchor="end" className="axis-label">{leanTick(t)}</text>
                   </g>
                 ))}
                 {ranked.map((r, i) => (
                   <PartyMark key={r.district} party={r.winnerParty} x={rx(i)} y={ry(r.result)} r={r.flipped ? 5.5 : 3.6}
                     fill={r.winnerParty === 'D' ? PARTY.D : PARTY.R}
                     stroke={r.flipped ? '#1c1a2b' : 'none'} strokeWidth="1.8">
-                    <title>{`${dc} ${r.district}: ${fmtPct(r.result)} D · ${cleanName(r.winnerName)}${r.flipped ? ' · flipped' : ''}`}</title>
+                    <title>{`${dc} ${r.district}: ${fmtLead(r.result)} · ${cleanName(r.winnerName)}${r.flipped ? ' · flipped' : ''}`}</title>
                   </PartyMark>
                 ))}
                 <text x={RM.left} y={RH - 10} className="axis-label">← most Republican</text>
@@ -517,13 +513,13 @@ export default function ResultsVsLean({ plans, contestsByYear, statewide, ensemb
           <svg
             viewBox={`0 0 ${CW} ${CH}`}
             role="img"
-            aria-label={`Seats-votes curves for the ${chamberLabel} maps: Democratic seat share against statewide Democratic vote share`}
+            aria-label={`Seats-votes curves for the ${chamberLabel} maps: seat share against statewide two-party vote share`}
           >
             {[0.3, 0.35, 0.4, 0.45, 0.5, 0.55, 0.6, 0.65, 0.7].map((t) => (
               <g key={`x-${t}`}>
                 <line x1={cx(t)} x2={cx(t)} y1={CM.top} y2={CM.top + cPlotH} className={t === 0.5 ? 'zero-line' : 'gridline'} />
                 <text x={cx(t)} y={CM.top + cPlotH + 18} textAnchor="middle" className="axis-label">
-                  {Math.round(t * 100)}%
+                  {leanTick(t)}
                 </text>
               </g>
             ))}
@@ -531,7 +527,7 @@ export default function ResultsVsLean({ plans, contestsByYear, statewide, ensemb
               <g key={`y-${t}`}>
                 <line x1={CM.left} x2={CM.left + cPlotW} y1={cy(t)} y2={cy(t)} className={t === 0.5 ? 'zero-line' : 'gridline'} />
                 <text x={CM.left - 8} y={cy(t) + 4} textAnchor="end" className="axis-label">
-                  {Math.round(t * 100)}%
+                  {leanTick(t)}
                 </text>
               </g>
             ))}
@@ -554,10 +550,10 @@ export default function ResultsVsLean({ plans, contestsByYear, statewide, ensemb
               ))}
             {sw && actualSeatShare != null && (
               <g>
-                <title>{`${year}: Democrats won ${fmtPct(sw.value)} of the statewide two-party vote (${sw.offices.join(', ')}) and ${stats.seatsD} of ${rows.length} seats (${fmtPct(actualSeatShare)})`}</title>
+                <title>{`${year}: statewide two-party vote D ${fmtPct(sw.value)} · R ${fmtPct(1 - sw.value)} (${sw.offices.join(', ')}); seats ${stats.seatsD} D · ${stats.seatsR} R of ${rows.length}`}</title>
                 <circle cx={cx(sw.value)} cy={cy(actualSeatShare)} r="7" fill="#1c1a2b" />
                 <text x={cx(sw.value) + 11} y={cy(actualSeatShare) + 4} className="bar-value">
-                  {year} actual: {fmtPct(sw.value)} of the vote, {stats.seatsD} of {rows.length} seats
+                  {year} actual: {fmtLead(sw.value)} of the vote · {stats.seatsD} D · {stats.seatsR} R seats
                 </text>
               </g>
             )}
@@ -578,14 +574,14 @@ export default function ResultsVsLean({ plans, contestsByYear, statewide, ensemb
               </g>
             )}
             <text x={CM.left + cPlotW / 2} y={CH - 12} textAnchor="middle" className="axis-label">
-              Statewide Democratic two-party vote share →
+              Statewide two-party vote share (R ← → D)
             </text>
             <text
               transform={`translate(18 ${CM.top + cPlotH / 2}) rotate(-90)`}
               textAnchor="middle"
               className="axis-label"
             >
-              Democratic share of seats →
+              Seat share (R ↓ ↑ D)
             </text>
           </svg>
         </div>
@@ -639,8 +635,8 @@ export default function ResultsVsLean({ plans, contestsByYear, statewide, ensemb
           <thead>
             <tr>
               <th scope="col">District</th>
-              <th scope="col" className="num">Lean (D)</th>
-              <th scope="col" className="num">{year} result (D)</th>
+              <th scope="col" className="num">Lean</th>
+              <th scope="col" className="num">{year} result</th>
               <th scope="col" className="num">Result − lean</th>
               <th scope="col">Winner</th>
               <th scope="col">Incumbent?</th>
@@ -656,9 +652,9 @@ export default function ResultsVsLean({ plans, contestsByYear, statewide, ensemb
                 <th scope="row">
                   {dc} {r.district}
                 </th>
-                <td className="num">{fmtPct(r.lean)}</td>
-                <td className="num">{r.uncontested ? 'unopposed' : fmtPct(r.result)}</td>
-                <td className="num">{r.diff == null ? '—' : `${r.diff > 0 ? '+' : ''}${(r.diff * 100).toFixed(1)}`}</td>
+                <td className="num">{fmtLead(r.lean)}</td>
+                <td className="num">{r.uncontested ? 'unopposed' : fmtLead(r.result)}</td>
+                <td className="num">{r.diff == null ? '—' : `${Math.abs(r.diff * 100).toFixed(1)} pts toward ${r.diff > 0 ? 'D' : 'R'}`}</td>
                 <td>
                   {r.winnerParty ? `${r.winnerParty} · ` : ''}
                   {cleanName(r.winnerName) || '—'}
@@ -672,7 +668,7 @@ export default function ResultsVsLean({ plans, contestsByYear, statewide, ensemb
                     const w = whatIf.by.get(r.district);
                     if (!w || w.value == null) return '—';
                     const differs = r.winnerParty && w.party !== r.winnerParty;
-                    return `${fmtPct(w.value)} → ${w.party}${differs ? ' (flip)' : ''}`;
+                    return `${fmtLead(w.value)}${differs ? ' (flip)' : ''}`;
                   })()}
                 </td>
               </tr>

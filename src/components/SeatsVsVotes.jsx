@@ -93,16 +93,14 @@ export default function SeatsVsVotes({ rows, year, chamberLabel }) {
     <Section
       id="seats"
       kicker={`${chamberLabel} · ${year}`}
-      title={
+      title={`${chamberLabel} ${year}: seat share and vote share by party`}
+      lede={`${fmtInt(current.votesD)} Democratic and ${fmtInt(current.votesR)} Republican votes were cast across ${fmtInt(current.racesTotal)} seats; ${current.seatsD ?? '—'} Democratic and ${current.seatsR ?? '—'} Republican candidates won. ${
         gap == null
-          ? 'Seat counts are not available for this cycle'
+          ? 'Seat counts are not available for this cycle.'
           : Math.abs(gap) < 0.01
-          ? 'Seats track votes almost exactly'
-          : gap > 0
-            ? 'Republican seat share exceeds vote share'
-            : 'Democratic seat share exceeds vote share'
-      }
-      lede={`${fmtInt(current.votesD)} Democratic and ${fmtInt(current.votesR)} Republican votes were cast across ${fmtInt(current.racesTotal)} seats. Those votes became ${current.seatsD ?? '—'} Democratic and ${current.seatsR ?? '—'} Republican seats.`}
+            ? 'Seat share and vote share differ by less than 1 point for each party.'
+            : `${gap > 0 ? 'Republican' : 'Democratic'} seat share exceeds that party's vote share by ${Math.abs(gap * 100).toFixed(1)} points.`
+      }`}
       footer={`Source: fdga/chamber_year.parquet. Gap = a party’s seat share minus its two-party vote share; the letter shows which party’s seat share is higher. ${uncontested} of ${current.racesTotal} seats were uncontested.`}
     >
       <div className="split-bars">
@@ -139,7 +137,7 @@ export default function SeatsVsVotes({ rows, year, chamberLabel }) {
       <figure className="chart">
         <FigureTools
           name={`seats-vs-votes-${chamberLabel}-${year}`}
-          title="Seats versus votes"
+          title="Seat share minus vote share, by cycle"
           subtitle={`${chamberLabel}, ${year}: seat share against two-party vote share, every cycle`}
           data={() => trendRows(trend, chamberLabel)}
         />

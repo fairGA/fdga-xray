@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import Section from './Section';
 import FigureTools from './FigureTools';
-import { fmtInt, fmtPct } from '../lib/data';
+import { fmtInt, fmtPct, leanTick } from '../lib/data';
 
 /**
  * Role → colour and short name. Roles come from the exporter, which takes them
@@ -89,7 +89,7 @@ export default function PlanCompare({ plans, planPairs, ensemble, chamberLabel }
   // ------------------------------------------------------------- lean curves
   const W = 1160;
   const H = 470;
-  const M = { top: 30, right: 30, bottom: 62, left: 58 };
+  const M = { top: 30, right: 30, bottom: 62, left: 66 };
   const plotW = W - M.left - M.right;
   const plotH = H - M.top - M.bottom;
   const allVals = lean.flatMap((l) => l.values);
@@ -100,18 +100,18 @@ export default function PlanCompare({ plans, planPairs, ensemble, chamberLabel }
   const yTicks = [];
   for (let t = Math.ceil(lo * 20) / 20; t <= hi + 1e-9; t += 0.1) yTicks.push(Math.round(t * 100) / 100);
 
-  const headline = `${list.length} maps, one set of voters`;
+  const headline = `${chamberLabel}: ${list.length} plans scored on the same vote file`;
 
   return (
     <Section
       id="plans"
       kicker={`Plan comparison · ${chamberLabel}`}
       title={headline}
-      lede={`Every ${chamberLabel.toLowerCase()} map on file in the FDP catalogue, scored on the same precinct vote file: the ${prior ? prior.label.replace(/^GA .* — /, '') : 'previous map'}, the 2021 enacted map, the competing proposals, the court's remedial plans and the map in force now. Same voters throughout — the only thing that changes is the lines. Seats and competitiveness are counted on the ${SIGNALS.find((s) => s.key === signal)?.label}.`}
+      lede={`Every ${chamberLabel.toLowerCase()} map on file in the FDP catalogue, scored on the same precinct vote file: the ${prior ? prior.label.replace(/^GA .* — /, '') : 'previous map'}, the 2021 enacted map, the competing proposals, the court's remedial plans and the map in force now. The vote file is identical for every plan. Seats and competitiveness are counted on the ${SIGNALS.find((s) => s.key === signal)?.label}.`}
       aside={
         <>
           <div className="aside-block">
-            <p className="aside-title">What the comparison shows</p>
+            <p className="aside-title">Seats leaning D · R, by plan</p>
             <dl className="index-list">
               {enacted21 && (
                 <div>
@@ -156,10 +156,10 @@ export default function PlanCompare({ plans, planPairs, ensemble, chamberLabel }
               )}
             </dl>
             <p className="micro-note">
-              The neutral-ensemble median is the app&rsquo;s stand-in for the deck&rsquo;s “median of
-              1 million simulated maps”: {fmtInt(ensemble?.run?.draws || 0)} maps drawn without party,
-              race or result data, median {Math.round(neutralMedian?.p50 ?? 0)} Democratic seats
-              against the {seats(current)} the map in force produces.
+              Neutral-ensemble median: {fmtInt(ensemble?.run?.draws || 0)} maps drawn without party,
+              race or result data; median {Math.round(neutralMedian?.p50 ?? 0)} D ·{' '}
+              {current.seats - Math.round(neutralMedian?.p50 ?? 0)} R seats. The map in force:{' '}
+              {seats(current)} D · {current.seats - seats(current)} R.
             </p>
           </div>
 
@@ -195,7 +195,7 @@ export default function PlanCompare({ plans, planPairs, ensemble, chamberLabel }
           </div>
         </>
       }
-      footer={`Source: FDP plan catalogue, ${list.length} plans for ${chamberLabel}, each scored on the same 2020-Census VTD vote file. Seats = districts where the Democratic two-party share exceeds 50%; competitive = 46.5–53.5%. Minority categories use any-part Black VAP and the 37–50% influence band — the definitions that reproduce FDGA/PGP's 2022 enacted-map counts exactly. Population deviation is measured against each plan's own ideal district size.`}
+      footer={`Source: FDP plan catalogue, ${list.length} plans for ${chamberLabel}, each scored on the same 2020-Census VTD vote file. Seats = districts where a party's two-party share exceeds 50%; competitive = either party between 46.5% and 53.5%. Minority categories use any-part Black VAP and the 37–50% influence band — the definitions that reproduce FDGA/PGP's 2022 enacted-map counts exactly. Population deviation is measured against each plan's own ideal district size.`}
     >
       <div className="chart-toggle" role="group" aria-label="Election signal">
         <span>Counted on:</span>
@@ -217,19 +217,19 @@ export default function PlanCompare({ plans, planPairs, ensemble, chamberLabel }
         <FigureTools
           name={`plan-lean-${signal}-${current.id}`}
           title={`${chamberLabel}: partisan lean of every district, under every plan on file`}
-          subtitle={`Each line is one map's districts sorted by Democratic two-party share (${SIGNALS.find((s) => s.key === signal)?.label})`}
+          subtitle={`Each line is one map's districts sorted by two-party vote share, R-leaning to D-leaning (${SIGNALS.find((s) => s.key === signal)?.label})`}
           data={() =>
             list.flatMap((p) =>
               (p.districts || []).map((d) => ({ plan: p.label, plan_id: p.id, role: p.role, ...d })),
             )
           }
         />
-        <figcaption>Every map's partisan curve, on one set of voters</figcaption>
+        <figcaption>District two-party shares for every plan, sorted, on one vote file</figcaption>
         <div className="chart-scroll">
           <svg
             viewBox={`0 0 ${W} ${H}`}
             role="img"
-            aria-label={`Line chart comparing ${lean.length} redistricting plans for ${chamberLabel}: each line plots every district's Democratic two-party share, sorted, so a flatter curve means more competitive seats`}
+            aria-label={`Line chart comparing ${lean.length} redistricting plans for ${chamberLabel}: each line plots every district's two-party vote share, sorted; a flatter curve near 50% means more districts in the competitive zone`}
           >
             <rect
               x={M.left}
@@ -243,7 +243,7 @@ export default function PlanCompare({ plans, planPairs, ensemble, chamberLabel }
               <g key={`yt-${t}`}>
                 <line x1={M.left} x2={M.left + plotW} y1={ly(t)} y2={ly(t)} className={Math.abs(t - 0.5) < 1e-9 ? 'zero-line' : 'gridline'} />
                 <text x={M.left - 8} y={ly(t) + 3.5} textAnchor="end" className={`axis-label${Math.abs(t - 0.5) < 1e-9 ? ' is-current' : ''}`}>
-                  {Math.round(t * 100)}%
+                  {leanTick(t)}
                 </text>
               </g>
             ))}
@@ -283,8 +283,7 @@ export default function PlanCompare({ plans, planPairs, ensemble, chamberLabel }
               most Democratic district →
             </text>
             <text x={M.left + plotW / 2} y={H - 14} textAnchor="middle" className="axis-label" fontSize="11">
-              districts of each plan, sorted by Democratic two-party share · a steeper curve means
-              fewer competitive seats
+              districts of each plan, sorted by two-party vote share (R-leaning → D-leaning)
             </text>
           </svg>
         </div>
@@ -392,13 +391,11 @@ export default function PlanCompare({ plans, planPairs, ensemble, chamberLabel }
       </div>
 
       <p className="micro-note">
-        Read across a row for one map&rsquo;s whole fairness profile; read down a column to see what
-        the choice of map was worth. On the {SIGNALS.find((s) => s.key === signal)?.label}, the{' '}
+        Each row is one plan; each column one metric. On the {SIGNALS.find((s) => s.key === signal)?.label}, the{' '}
         {list.length} plans on file span {Math.min(...list.map((p) => seats(p) ?? Infinity))} to{' '}
-        {Math.max(...list.map((p) => seats(p) ?? -Infinity))} Democratic-leaning seats (the rest lean Republican) and{' '}
+        {Math.max(...list.map((p) => seats(p) ?? -Infinity))} D-leaning seats (the rest R-leaning) and{' '}
         {Math.min(...list.map((p) => comp(p) ?? Infinity))} to{' '}
-        {Math.max(...list.map((p) => comp(p) ?? -Infinity))} competitive seats — the same voters in
-        every column. Competitive-seat counts differ between this table and section D02 because this
+        {Math.max(...list.map((p) => comp(p) ?? -Infinity))} competitive seats, all on the same vote file. Competitive-seat counts differ between this table and section D02 because this
         one uses the 46.5–53.5% band FDGA/PGP reported in 2022, while section D02 uses the
         scorecard&rsquo;s within-10-points test.
       </p>
@@ -406,7 +403,7 @@ export default function PlanCompare({ plans, planPairs, ensemble, chamberLabel }
       {transitions.length > 0 && (
         <div className="table-scroll">
           <table className="metric-table">
-            <caption>How many people each transition moved — and how much of that equal populations forced</caption>
+            <caption>People reassigned in each transition, and the minimum required for equal population</caption>
             <thead>
               <tr>
                 <th scope="col">Transition</th>
@@ -453,30 +450,25 @@ export default function PlanCompare({ plans, planPairs, ensemble, chamberLabel }
         &ldquo;Districts renumbered&rdquo; counts districts whose residents ended up predominantly in a
         differently-numbered seat: {transitions.map((t) => `${t.label.replace(/^GA /, '')} ${t.renumberedDistricts} of ${t.districts}`).join(' · ')}.
         Section C01&rsquo;s per-district views compare <em>seat numbers</em> — district N before against
-        district N after — which is the incumbent&rsquo;s-eye view the 2022 evaluation took; it is not a
-        claim that the same people stayed in the same numbered seat.
+        district N after — as the 2022 evaluation did; the same number does not imply the same residents.
       </p>
 
       <div className="law-note">
         <p>
-          <strong>These counts reproduce the 2022 evaluation.</strong> Scored this way, the 2021
+          <strong>Consistency check with the 2022 evaluation.</strong> Scored this way, the 2021
           enacted maps come out at {enacted21 ? `${enacted21.representation.blackMajority} Black-majority, ${enacted21.representation.coalitionMajority} coalition and ${enacted21.representation.minorityInfluence} influence districts` : '—'}{' '}
           for the {chamberLabel}, which is the enacted-map column of FDGA/PGP&rsquo;s 2022 minority
-          table. That the numbers land on the published figures is the check that the classification
-          thresholds (50% majority, 37–50% influence, any-part Black VAP) are the same ones.
+          table, which confirms the same classification thresholds (50% majority, 37–50% influence, any-part
+          Black VAP).
         </p>
         <p>
-          <strong>Why the proposals are here.</strong> A proposal is not law and never took effect;
-          it is evidence about the enacted map. When two drafts drawn in the same cycle from the same
-          census data produce materially different seat counts and different numbers of
-          minority-opportunity districts, the difference is a choice, not a constraint — which is the
-          argument the 2022 evaluation made with these same files.
+          <strong>Proposals.</strong> Proposals are drafts that were not enacted. They are included for
+          comparison, drawn in the same cycle from the same census data and scored the same way.
         </p>
         <p>
           <strong>One basis for every plan.</strong> All {list.length} plans are scored on the same
-          2020-Census precincts and the same vote file, so no plan benefits from a friendlier election
-          or a different population vintage. The 2012/2014/2015 lines are the pre-2021 maps re-scored
-          on 2020 Census geography, which is how the deck&rsquo;s “Previous Map” panels were built.
+          2020-Census precincts and the same vote file. The 2012/2014/2015 lines are the pre-2021 maps
+          re-scored on 2020 Census geography.
         </p>
       </div>
     </Section>

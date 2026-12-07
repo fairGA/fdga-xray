@@ -10,8 +10,8 @@ export default function Notes({ meta }) {
     <Section
       id="notes"
       kicker="Method"
-      title="What this story measures — and what it doesn't"
-      lede="Every number is computed from the FDP common data model, exported once to a static JSON bundle. No live database is required to read the story."
+      title="Method, definitions and limits"
+      lede="Every number is computed from the FDP common data model, exported once to a static JSON bundle. No live database is required to read the report."
       footer={`Bundle generated ${new Date(meta.generated).toLocaleString('en-US')} · ${meta.source}.`}
     >
       <div className="notes-grid">
@@ -26,7 +26,7 @@ export default function Notes({ meta }) {
         <article>
           <h3>County map</h3>
           <p>
-            Counties are shaded by the two-party Democratic share aggregated from county-level
+            Counties are shaded by two-party vote share by party, aggregated from county-level
             results for the selected chamber and year. Where a chamber result is unavailable,
             the map falls back to the 2018–2024 composite lean and says so.
           </p>
@@ -39,6 +39,15 @@ export default function Notes({ meta }) {
             Senate, 2024 President); you can switch to any single election in the header.
             Precinct lean is district-independent, so it is a political baseline, not a
             district result.
+          </p>
+        </article>
+        <article>
+          <h3>Party-neutral presentation</h3>
+          <p>
+            Two-party shares are complementary: each party&rsquo;s share is 100% minus the other&rsquo;s.
+            Axes are labelled with the leading party&rsquo;s share on each side of 50%, tooltips name
+            the leading party or show both shares, and exported tables carry both parties&rsquo;
+            columns. Text reports values and does not draw conclusions.
           </p>
         </article>
         <article>

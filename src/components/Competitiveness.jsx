@@ -73,8 +73,8 @@ export default function Competitiveness({ contests, chamberLabel, year }) {
     <Section
       id="competition"
       kicker={`${chamberLabel} · ${year}`}
-      title="Most seats are settled before election day"
-      lede={`${stats.uncontested} of ${data.length} seats had no major-party opponent. Of the ${stats.contested} contested races, only ${stats.under10} finished inside 10 points; the average margin was ${stats.avg == null ? '—' : fmtPct(stats.avg)}.`}
+      title={`${chamberLabel} ${year}: victory margins and uncontested seats`}
+      lede={`${stats.uncontested} of ${data.length} seats had no major-party opponent. Of the ${stats.contested} contested races, ${stats.under10} finished inside 10 points; the average margin was ${stats.avg == null ? '—' : fmtPct(stats.avg)}.`}
       footer="Source: fdga/contests.parquet. Uncontested = single major-party candidate; margin = winner share minus runner-up share."
       aside={
         <div className="aside-block">
@@ -99,7 +99,7 @@ export default function Competitiveness({ contests, chamberLabel, year }) {
       <figure className="chart">
         <FigureTools
           name={`competitiveness-${chamberLabel}-${year}`}
-          title="How many seats were actually competitive"
+          title="Seats by victory margin"
           subtitle={`${chamberLabel}, ${year}: contested seats by victory margin, plus unopposed seats`}
           data={() => contestRows(data, chamberLabel, year)}
         />

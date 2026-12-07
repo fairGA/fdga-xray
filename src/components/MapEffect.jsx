@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import Section from './Section';
 import FigureTools from './FigureTools';
 import { share } from '../lib/tabular';
-import { fmtInt, fmtPct, PARTY } from '../lib/data';
+import { fmtInt, fmtLead, fmtPct, leanTick, PARTY } from '../lib/data';
 
 /**
  * Competitive zone, as FDGA and the Princeton Gerrymandering Project define it:
@@ -175,7 +175,7 @@ export default function MapEffect({ effect, sources, chamberLabel, year, contest
   const lostByD = p24.flips.filter((f) => f.priorParty === 'D');
   const wonByD = p24.flips.filter((f) => f.priorParty === 'R');
   const netSeats = p24.currentSeatsD - p24.priorSeatsD;
-  const seatWord = netSeats === 0 ? 'no net change' : `${netSeats > 0 ? '+' : ''}${netSeats} seat`;
+  const seatWord = netSeats === 0 ? 'no net change' : `${netSeats > 0 ? 'D' : 'R'} +${Math.abs(netSeats)}`;
 
   const remedyIds = effect.becameBvapMajority.map((r) => r.district);
   const source = (id) => sources?.find((s) => s.id === id);
@@ -342,22 +342,18 @@ export default function MapEffect({ effect, sources, chamberLabel, year, contest
   return (
     <Section
       id="mapswap"
-      kicker={`The map swap · ${chamberLabel} · ${effect.prior.label} → ${effect.current.label}${isHistoricalData ? ' (historical)' : ''}`}
-      title={
-        lostByD.length && wonByD.length
-          ? `${eventCap} changed the partisan lean of ${wonByD.length + lostByD.length} districts: ${wonByD.length} toward Democrats, ${lostByD.length} toward Republicans`
-          : `${eventCap}: same voters, different lines`
-      }
-      lede={`How ${effect.eventLabel} affected ${chamberLabel.toLowerCase()} by comparing the ${effect.prior.label} to the ${effect.current.label}, using the 2024 presidential vote. The seat count moved from ${p24.priorSeatsD} to ${p24.currentSeatsD} (${seatWord}), while ${fmtInt(disp.people)} people — ${fmtPct(disp.pct)} of the state — landed in a different district.${yearNote}`}
+      kicker={`Map change · ${chamberLabel} · ${effect.prior.label} → ${effect.current.label}${isHistoricalData ? ' (historical)' : ''}`}
+      title={`${eventCap}: district lean under the ${effect.prior.label} and the ${effect.current.label}`}
+      lede={`The ${effect.prior.label} and the ${effect.current.label} for the ${chamberLabel.toLowerCase()}, both scored on the 2024 presidential vote. Districts leaning each way: ${p24.priorSeatsD} D · ${effect.seats - p24.priorSeatsD} R before, ${p24.currentSeatsD} D · ${effect.seats - p24.currentSeatsD} R after. ${wonByD.length + lostByD.length} districts changed lean (${wonByD.length} R → D, ${lostByD.length} D → R). ${fmtInt(disp.people)} people (${fmtPct(disp.pct)} of the state) were assigned to a different district.${yearNote}`}
       aside={
         <>
         <div className="aside-block">
-          <p className="aside-title">What the swap did not change</p>
+          <p className="aside-title">Before → after</p>
           <dl className="index-list">
             <div>
-              <dt>Seats leaning Democratic</dt>
+              <dt>Districts leaning D · R</dt>
               <dd>
-                {p24.priorSeatsD} → <strong>{p24.currentSeatsD}</strong>
+                {p24.priorSeatsD} · {effect.seats - p24.priorSeatsD} → <strong>{p24.currentSeatsD} · {effect.seats - p24.currentSeatsD}</strong>
               </dd>
             </div>
             <div>
@@ -387,20 +383,20 @@ export default function MapEffect({ effect, sources, chamberLabel, year, contest
             <div>
               <dt>Median district lean</dt>
               <dd>
-                {(prior.medianLean * 100).toFixed(1)} → <strong>{(current.medianLean * 100).toFixed(1)}% D</strong>
+                {fmtLead(prior.medianLean)} → <strong>{fmtLead(current.medianLean)}</strong>
               </dd>
             </div>
           </dl>
           <p className="micro-note">
             The median district sits {Math.abs((0.5 - current.medianLean) * 100).toFixed(1)} points from a tie (
-            {current.medianLean < 0.5 ? 'toward Republicans' : 'toward Democrats'}) while the average district sits
-            at {(current.meanLean * 100).toFixed(1)}% D. When the middle district and the average district disagree,
-            one party’s voters are more concentrated in fewer districts.
+            {current.medianLean < 0.5 ? 'toward Republicans' : 'toward Democrats'}); the mean district is{' '}
+            {fmtLead(current.meanLean)}. A gap between median and mean indicates that one party&rsquo;s voters are
+            concentrated in fewer districts.
           </p>
         </div>
 
         <div className="aside-block">
-          <p className="aside-title">Most lopsided districts, five per party</p>
+          <p className="aside-title">Largest district margins, five per party</p>
           <ol className="closest-list">
             {extremeDistricts.map((d) => (
               <li key={d.district}>
@@ -416,16 +412,14 @@ export default function MapEffect({ effect, sources, chamberLabel, year, contest
             ))}
           </ol>
           <p className="micro-note">
-            Furthest from a tie under the {effect.current.label}, as a two-party margin. These are the most lopsided seats:
-            together with the {bandCurrent} district{bandCurrent === 1 ? '' : 's'} inside the{' '}
-            {Math.round(BAND[0] * 100)}–{Math.round(BAND[1] * 100)}% competitive zone, they are the two ends of the
-            same distribution. A map with more extremes and fewer competitive seats converts the same votes into a
-            lopsided seat count.
+            Furthest from a tie under the {effect.current.label}, as a two-party margin. {bandCurrent} district
+            {bandCurrent === 1 ? ' is' : 's are'} inside the {Math.round(BAND[0] * 100)}–{Math.round(BAND[1] * 100)}%
+            competitive zone.
           </p>
         </div>
         </>
       }
-      footer={`Method: both plan files carry district-level shares computed from one VTD vote file, so the two counts differ only by the lines. Displacement is area-weighted population reassignment; the "arithmetic minimum" is the population that equalising district sizes requires (${fmtInt(disp.arithmeticMinimum)} people, ${fmtPct(disp.arithmeticMinimumPct, 2)}). Competitive zone = 46.5–53.5% two-party Democratic share, the threshold used in FDGA's 2022 evaluation with the Princeton Gerrymandering Project.`}
+      footer={`Method: both plan files carry district-level shares computed from one VTD vote file, so the two counts differ only by the lines. Displacement is area-weighted population reassignment; the "arithmetic minimum" is the population that equalising district sizes requires (${fmtInt(disp.arithmeticMinimum)} people, ${fmtPct(disp.arithmeticMinimumPct, 2)}). Competitive zone = either party's two-party share between 46.5% and 53.5%, the threshold used in FDGA's 2022 evaluation with the Princeton Gerrymandering Project.`}
     >
       {pairControl}
 
@@ -438,17 +432,17 @@ export default function MapEffect({ effect, sources, chamberLabel, year, contest
           </span>
         </div>
         <div className="kpi">
-          <span className="kpi-label">Districts changing hands</span>
+          <span className="kpi-label">Districts changing lean</span>
           <strong>{p24.flips.length}</strong>
           <span className="kpi-sub">
-            {wonByD.length} to Democrats, {lostByD.length} to Republicans
+            {wonByD.length} R → D, {lostByD.length} D → R
           </span>
         </div>
         <div className="kpi">
           <span className="kpi-label">Net seat change</span>
           <strong>{seatWord}</strong>
           <span className="kpi-sub">
-            {p24.priorSeatsD} → {p24.currentSeatsD} of {effect.seats} seats
+            {p24.priorSeatsD} D · {effect.seats - p24.priorSeatsD} R → {p24.currentSeatsD} D · {effect.seats - p24.currentSeatsD} R
           </span>
         </div>
         <div className="kpi">
@@ -464,7 +458,7 @@ export default function MapEffect({ effect, sources, chamberLabel, year, contest
         <FigureTools
           name={`map-swap-${effect.pairId}-${effect.chamber}`}
           title={`${eventCap}: each district's 2024 presidential vote under both maps`}
-          subtitle={`Every district: Democratic share under the ${effect.prior.label.toLowerCase()} (x) against the ${effect.current.label.toLowerCase()} (y)${isHistoricalData ? ' (shown for context with ' + year + ' results)' : ''}`}
+          subtitle={`Every district: two-party share under the ${effect.prior.label.toLowerCase()} (x) against the ${effect.current.label.toLowerCase()} (y)${isHistoricalData ? ' (shown for context with ' + year + ' results)' : ''}`}
           data={() =>
             [...effect.districts]
               .sort((a, b) => a.district - b.district)
@@ -490,7 +484,7 @@ export default function MapEffect({ effect, sources, chamberLabel, year, contest
           <svg
             viewBox={`0 0 ${W} ${H}`}
             role="img"
-            aria-label={`Scatter plot: 2024 Democratic share in all ${effect.seats} districts under the ${effect.prior.label} on the x-axis and the ${effect.current.label} on the y-axis. Points on the dashed diagonal did not change; stems show the shift the new map produced.`}
+            aria-label={`Scatter plot: 2024 two-party vote share in all ${effect.seats} districts under the ${effect.prior.label} on the x-axis and the ${effect.current.label} on the y-axis. Points on the dashed diagonal did not change; stems show the change between maps.`}
           >
             {/* competitive zone: vertical band = old lines, horizontal band = new lines */}
             <rect x={x(BAND[0])} y={M.top} width={x(BAND[1]) - x(BAND[0])} height={plotH} fill="#6440a4" opacity="0.05" />
@@ -530,8 +524,8 @@ export default function MapEffect({ effect, sources, chamberLabel, year, contest
               return (
                 <g key={d.district} opacity={big || flip ? 1 : 0.6}>
                   <title>
-                    {`${dc} ${d.district} — ${effect.prior.label}: ${(d.priorPct * 100).toFixed(1)}% D → ` +
-                      `${effect.current.label}: ${(d.currentPct * 100).toFixed(1)}% D (${pts(d.shiftPts)})`}
+                    {`${dc} ${d.district} — ${effect.prior.label}: ${fmtLead(d.priorPct)} → ` +
+                      `${effect.current.label}: ${fmtLead(d.currentPct)} (${pts(d.shiftPts)})`}
                   </title>
                   <line x1={sx} x2={sx} y1={sy0} y2={sy1} stroke={up ? PARTY.D : PARTY.R} strokeWidth={big || flip ? 1.5 : 1} opacity="0.55" />
                   <circle cx={sx} cy={sy0} r="1.9" fill="#a9a3bf" />
@@ -568,15 +562,15 @@ export default function MapEffect({ effect, sources, chamberLabel, year, contest
             {ticks.map((t) => (
               <g key={`t-${t}`}>
                 <text x={x(t)} y={M.top + plotH + 18} textAnchor="middle" className={`axis-label${t === 0.5 ? ' is-current' : ''}`}>
-                  {Math.round(t * 100)}% D
+                  {leanTick(t)}
                 </text>
                 <text x={M.left - 8} y={y(t) + 3.5} textAnchor="end" className={`axis-label${t === 0.5 ? ' is-current' : ''}`}>
-                  {Math.round(t * 100)}%
+                  {leanTick(t)}
                 </text>
               </g>
             ))}
             <text x={M.left + plotW / 2} y={H - 12} textAnchor="middle" className="axis-label" fontSize="11">
-              {effect.prior.label}: Democratic two-party share
+              {effect.prior.label}: two-party share (R ← → D)
             </text>
             <text
               x={16}
@@ -586,7 +580,7 @@ export default function MapEffect({ effect, sources, chamberLabel, year, contest
               fontSize="11"
               transform={`rotate(-90 16 ${M.top + plotH / 2})`}
             >
-              {effect.current.label}: Democratic two-party share
+              {effect.current.label}: two-party share (R ↓ ↑ D)
             </text>
             <text x={(x(BAND[0]) + x(BAND[1])) / 2} y={M.top - 10} textAnchor="middle" className="axis-label">
               competitive zone
@@ -597,15 +591,15 @@ export default function MapEffect({ effect, sources, chamberLabel, year, contest
 
       <p className="micro-note">
         Grey dot: where the district sat under the {effect.prior.label} (on the diagonal). Coloured dot: where it
-        lands under the {effect.current.label}; the stem between them is the shift the map produced, with no voter
-        changing their mind. A plum ring marks the {p24.flips.length} districts that changed party control; a stem
+        lands under the {effect.current.label}; the stem between them is the change between maps, with the vote
+        held fixed. A plum ring marks the {p24.flips.length} districts that changed party control; a stem
         crossing the shaded band is a district that left the competitive zone.
       </p>
 
       <figure className="chart">
         <FigureTools
           name={`map-swap-margins-${effect.chamber}`}
-          title={`${effect.label}: how safe each seat is, before and after`}
+          title={`${effect.label}: districts by 2024 presidential margin, before and after`}
           subtitle="Districts grouped by the 2024 presidential margin, under each set of lines"
           data={() =>
             buckets.map((b) => ({
@@ -616,11 +610,11 @@ export default function MapEffect({ effect, sources, chamberLabel, year, contest
             }))
           }
         />
-        <figcaption>How many seats are decided by how much</figcaption>
+        <figcaption>Number of districts in each margin band, under each map</figcaption>
         <svg
           viewBox={`0 0 ${CW} ${CH}`}
           role="img"
-          aria-label="Two stacked bars comparing the number of safe and competitive seats under both maps"
+          aria-label="Two stacked bars comparing the number of districts in each margin band under both maps"
         >
           {rowsFor.map((row) => {
             let offset = 0;
@@ -893,7 +887,7 @@ export default function MapEffect({ effect, sources, chamberLabel, year, contest
         {heatHeavy} of {moved.length} districts are outlined at {fmtPct(outlineAt, heatMax < 0.05 ? 2 : 0)} or more{' '}
         {metric.label.toLowerCase()}; the largest is {dc} {ranked[0]?.district} at {fmtPct(valueOf(ranked[0] || {}))}.
         Switch between the two views to read the district-cores test the way FDGA&rsquo;s 2022 evaluation did: what
-        left each district, and how little of that movement equal populations actually required. Squares are keyed by
+        left each district, and how much of that movement equal populations required. Squares are keyed by
         district number, which both plans use; {effect.renumberedDistricts
           ? `${effect.renumberedDistricts} of ${moved.length} districts saw most of their residents end up under a different number, so “${dc} ${ranked[0]?.district}” before and after is the same seat, not the same people.`
           : 'numbering was preserved, so “moved” means residents were handed to a different member.'}
@@ -988,10 +982,10 @@ export default function MapEffect({ effect, sources, chamberLabel, year, contest
       </figure>
 
       <p className="micro-note">
-        Population equality is the one test a map must pass to be lawful at all, and both plans do: the largest district
-        is {fmtPct(Math.abs(pop.currentMaxDeviationPct || 0), 2)} from the ideal {fmtInt(pop.ideal || 0)} residents.
-        That is why the movement in the squares above cannot be explained by equalising populations — the arithmetic
-        minimum is {fmtInt(disp.arithmeticMinimum)} people statewide, {fmtPct(disp.arithmeticMinimumPct, 2)}.
+        Population equality is a legal requirement for every plan. Under the {effect.current.label}, the largest district
+        deviation is {fmtPct(Math.abs(pop.currentMaxDeviationPct || 0), 2)} from the ideal {fmtInt(pop.ideal || 0)} residents.
+        The arithmetic minimum reassignment needed to equalise populations is {fmtInt(disp.arithmeticMinimum)} people
+        statewide ({fmtPct(disp.arithmeticMinimumPct, 2)}); {fmtInt(disp.people)} people were reassigned.
       </p>
 
       {incumbentRows.length > 0 && (
@@ -999,7 +993,7 @@ export default function MapEffect({ effect, sources, chamberLabel, year, contest
           <table className="metric-table">
             <caption>
               {crossedByD.length + crossedByR.length
-                ? `${crossedByD.length} incumbent${crossedByD.length === 1 ? '' : 's'} drawn from a Democratic-leaning district into a Republican-leaning one, and ${crossedByR.length} the other way`
+                ? `Incumbents whose district changed lean: ${crossedByD.length} D-leaning → R-leaning, ${crossedByR.length} R-leaning → D-leaning`
                 : `No incumbent's district changed party lean — the ${bigMovers.length} largest shifts are shown instead`}
             </caption>
             <thead>
@@ -1007,8 +1001,8 @@ export default function MapEffect({ effect, sources, chamberLabel, year, contest
                 <th scope="col">Incumbent ({incumbentYear})</th>
                 <th scope="col">Party</th>
                 <th scope="col" className="num">District</th>
-                <th scope="col" className="num">% D before</th>
-                <th scope="col" className="num">% D after</th>
+                <th scope="col" className="num">Lean before</th>
+                <th scope="col" className="num">Lean after</th>
                 <th scope="col" className="num">Lean shift</th>
                 <th scope="col">What changed</th>
               </tr>
@@ -1025,10 +1019,10 @@ export default function MapEffect({ effect, sources, chamberLabel, year, contest
                     {dc} {r.district}
                   </td>
                   <td className="num" style={{ color: r.priorPct > 0.5 ? PARTY.D : PARTY.R }}>
-                    {fmtPct(r.priorPct)}
+                    {fmtLead(r.priorPct)}
                   </td>
                   <td className="num" style={{ color: r.currentPct > 0.5 ? PARTY.D : PARTY.R }}>
-                    {fmtPct(r.currentPct)}
+                    {fmtLead(r.currentPct)}
                   </td>
                   <td className="num">{pts(r.shiftPts)}</td>
                   <td>
@@ -1047,19 +1041,19 @@ export default function MapEffect({ effect, sources, chamberLabel, year, contest
       {incumbentRows.length > 0 && (
         <p className="micro-note">
           Incumbents are the {incumbentYear} winners — the last election fought under the {effect.prior.label}. Lean is
-          the 2024 presidential two-party share of the district they now live in, so the shift is the map&rsquo;s doing,
-          not a change of mind by voters. {crossedByD.length} Democratic-leaning seats became Republican-leaning and{' '}
-          {crossedByR.length} moved the other way.
+          the 2024 presidential two-party share of the district they now live in; the vote is held fixed, so the shift
+          reflects the boundary change only. {crossedByD.length} D-leaning districts became R-leaning and{' '}
+          {crossedByR.length} R-leaning districts became D-leaning.
         </p>
       )}
 
       <div className="law-note">
         <p>
-          <strong>There is no legal limit on how many voters a map may move.</strong>{' '}
+          <strong>Legal context:</strong> there is no legal limit on how many voters a map may reassign.{' '}
           {minimumIsTrivial ? (
             <>
-              Equalising district populations required moving {fmtInt(disp.arithmeticMinimum)} people, so the{' '}
-              {fmtInt(disp.people)} reassigned here are not explained by population equality at all.
+              Equalising district populations required moving {fmtInt(disp.arithmeticMinimum)} people; {fmtInt(disp.people)}{' '}
+              were reassigned.
             </>
           ) : (
             <>
@@ -1067,13 +1061,12 @@ export default function MapEffect({ effect, sources, chamberLabel, year, contest
               ({fmtPct(disp.arithmeticMinimumPct, 2)}) that equalising district populations forces any map to move.
             </>
           )}{' '}
-          That is arithmetic, not a rule: exceeding it is not, by itself, unlawful, and this story does not claim that
-          it is.
+          The arithmetic minimum is a reference value, not a legal standard.
         </p>
         {effect.kind === 'remedy' ? (
           <>
             <p>
-              <strong>What the court did order:</strong> on 26 October 2023 a federal court held that the 2021 House and
+              <strong>Court rulings:</strong> on 26 October 2023 a federal court held that the 2021 House and
               Senate plans violated{' '}
               {source('vra-section-2') ? (
                 <a href={source('vra-section-2').url} target="_blank" rel="noreferrer">
@@ -1090,22 +1083,14 @@ export default function MapEffect({ effect, sources, chamberLabel, year, contest
               ) : (
                 'case record'
               )}
-              ). Measured by voting-age population, the 2024 map created exactly {remedyIds.length === 1 ? 'one' : remedyIds.length}:{' '}
-              {dc} {remedyIds.join(`, ${dc} `)} — and no district lost Black-majority status.
+              ). Measured by voting-age population, the 2024 map has {remedyIds.length === 1 ? 'one' : remedyIds.length}:{' '}
+              {dc} {remedyIds.join(`, ${dc} `)}; no district lost Black-majority status.
             </p>
             <p>
-              <strong>The same map moved {lostByD.length} Democratic district{lostByD.length === 1 ? '' : 's'} to the
-              Republican column</strong>
-              {lostByD.length ? (
-                <>
-                  {' '}
-                  —{dc} {lostByD.map((f) => f.district).join(`, ${dc} `)} — and {wonByD.length} Republican district
-                  {wonByD.length === 1 ? '' : 's'} to the Democrats.
-                </>
-              ) : (
-                '.'
-              )}{' '}
-              The court then approved the plans, holding that drawing with “an eye toward securing partisan advantage”
+              <strong>Lean changes on the 2024 presidential vote:</strong> {lostByD.length} D → R
+              {lostByD.length ? ` (${dc} ${lostByD.map((f) => f.district).join(`, ${dc} `)})` : ''}; {wonByD.length} R → D
+              {wonByD.length ? ` (${dc} ${wonByD.map((f) => f.district).join(`, ${dc} `)})` : ''}.{' '}
+              The court approved the plans, holding that drawing with “an eye toward securing partisan advantage”
               does “not alone violate Section 2” (
               {source('alpha-phi-alpha-order-2023') ? (
                 <a href={source('alpha-phi-alpha-order-2023').url} target="_blank" rel="noreferrer">
@@ -1114,7 +1099,7 @@ export default function MapEffect({ effect, sources, chamberLabel, year, contest
               ) : (
                 '28 December 2023 order'
               )}
-              ). Federal courts cannot hear the partisan claim at all (
+              ). Federal courts do not hear partisan-gerrymandering claims (
               {source('rucho') ? (
                 <a href={source('rucho').url} target="_blank" rel="noreferrer">
                   Rucho v. Common Cause
@@ -1128,7 +1113,7 @@ export default function MapEffect({ effect, sources, chamberLabel, year, contest
         ) : (
           <>
             <p>
-              <strong>What the 2021 cycle did to representation.</strong> Going from the {effect.prior.label} to the{' '}
+              <strong>Representation:</strong> going from the {effect.prior.label} to the{' '}
               {effect.current.label}, Black-majority {chamberLabel.toLowerCase()} districts went from{' '}
               {effect.representation.prior.counts.blackMajority} to{' '}
               {effect.representation.current.counts.blackMajority}, and {remedyIds.length} district
@@ -1142,7 +1127,7 @@ export default function MapEffect({ effect, sources, chamberLabel, year, contest
               ) : (
                 ''
               )}
-              . These are the plans a federal court later struck down under{' '}
+              . A federal court later held these plans in violation of{' '}
               {source('vra-section-2') ? (
                 <a href={source('vra-section-2').url} target="_blank" rel="noreferrer">
                   Section 2 of the Voting Rights Act
@@ -1150,7 +1135,7 @@ export default function MapEffect({ effect, sources, chamberLabel, year, contest
               ) : (
                 'Section 2 of the Voting Rights Act'
               )}{' '}
-              — switch the comparison above to the 2024 remedial lines to see what replaced them (
+              ; the 2024 remedial lines are available in the comparison selector above (
               {source('alpha-phi-alpha-case') ? (
                 <a href={source('alpha-phi-alpha-case').url} target="_blank" rel="noreferrer">
                   case record
@@ -1161,14 +1146,11 @@ export default function MapEffect({ effect, sources, chamberLabel, year, contest
               ).
             </p>
             <p>
-              <strong>What the map&rsquo;s authors said, and what the numbers show.</strong> FDGA/PGP&rsquo;s 2022
-              evaluation quoted the redistricting chairs — “We maintained the core of these districts” — beside a chart
-              of how much of each district moved. The squares above are that chart: {fmtPct(disp.pct)} of Georgia&rsquo;s
-              population, {fmtInt(disp.people)} people, landed in a different {chamberLabel.toLowerCase()} district,
-              against the {fmtInt(disp.arithmeticMinimum)} ({fmtPct(disp.arithmeticMinimumPct, 2)}) that equalising
-              populations required. On the 2024 presidential vote, {p24.flips.length} district
-              {p24.flips.length === 1 ? '' : 's'} would change hands between these two maps. Courts cannot hear that
-              partisan claim (
+              <strong>District cores:</strong> {fmtPct(disp.pct)} of Georgia&rsquo;s population, {fmtInt(disp.people)}{' '}
+              people, were assigned to a different {chamberLabel.toLowerCase()} district; equalising populations required{' '}
+              {fmtInt(disp.arithmeticMinimum)} ({fmtPct(disp.arithmeticMinimumPct, 2)}). On the 2024 presidential vote,{' '}
+              {p24.flips.length} district{p24.flips.length === 1 ? '' : 's'} have a different leading party under the two
+              maps. Federal courts do not hear partisan-gerrymandering claims (
               {source('rucho') ? (
                 <a href={source('rucho').url} target="_blank" rel="noreferrer">
                   Rucho v. Common Cause
@@ -1176,7 +1158,7 @@ export default function MapEffect({ effect, sources, chamberLabel, year, contest
               ) : (
                 'Rucho v. Common Cause'
               )}
-              ), which is why it is measured here instead.
+              ).
             </p>
           </>
         )}

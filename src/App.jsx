@@ -20,6 +20,7 @@ import WaveRisk from './components/WaveRisk';
 import StoryNav from './components/StoryNav';
 import PrecinctXray from './components/PrecinctXray';
 import Notes from './components/Notes';
+import TownHall from './townhall/TownHall';
 import { loadStory, nearestKey } from './lib/data';
 import { exportReportPng, printReport } from './lib/export';
 
@@ -33,6 +34,8 @@ const DEFAULT_STATE = {
   // Which map transition section C01 compares: the 2024 court remedy, or the
   // deck's own previous-map → 2021-enacted comparison.
   pair: 'remedy',
+  // 'report' = the full filterable report; 'townhall' = the Town Hall 2026 slide view.
+  view: 'report',
 };
 
 /** Read story state from the URL hash so views are shareable. */
@@ -49,6 +52,8 @@ function readHash(meta) {
   if (election && meta.elections.some((e) => e.key === election)) out.election = election;
   const layout = params.get('layout');
   if (layout === 'vertical' || layout === 'horizontal') out.layout = layout;
+  const view = params.get('view');
+  if (view === 'report' || view === 'townhall') out.view = view;
   const pair = params.get('pair');
   if (pair === 'remedy' || pair === 'enactment') out.pair = pair;
   const county = params.get('county');
@@ -66,6 +71,7 @@ function writeHash(state) {
   params.set('election', state.election);
   params.set('layout', state.layout);
   params.set('pair', state.pair);
+  params.set('view', state.view);
   if (state.county) params.set('county', state.county);
   if (state.precinct) params.set('precinct', state.precinct);
   const next = `#${params.toString()}`;
@@ -232,7 +238,7 @@ export default function App() {
       const sections = await exportReportPng({
         filename: `fdga-xray-${state.chamber}-${year}-${day}.png`,
       });
-      flash(`Saved a PNG of ${sections} story sections.`);
+      flash(`Saved a PNG of ${sections} report sections.`);
     } catch (err) {
       console.error('Report PNG export failed', err);
       flash('PNG export failed — try a desktop browser, or use Report PDF.');
@@ -265,7 +271,7 @@ export default function App() {
     return (
       <div className="state-screen">
         <img src={`${import.meta.env.BASE_URL}fdga_icon.png`} alt="Fair Districts GA" width="64" />
-        <h1>Story data did not load</h1>
+        <h1>Report data did not load</h1>
         <p>{error.message}</p>
         <p className="micro-note">
           Run <code>cd ~/codebox/fgdp/fdp &amp;&amp; .venv/bin/python ../scripts/export_story_data.py</code>{' '}
@@ -288,7 +294,7 @@ export default function App() {
   return (
     <div className="app">
       <a className="skip-link" href="#swing">
-        Skip to the story
+        Skip to the report
       </a>
 
       <Header
@@ -307,6 +313,11 @@ export default function App() {
         onExportPng={onExportPng}
         onExportPdf={onExportPdf}
         exporting={exporting}
+        view={state.view}
+        onView={(view) => {
+          setState((s) => ({ ...s, view }));
+          window.scrollTo({ top: 0 });
+        }}
       />
 
       {note && (
@@ -315,6 +326,9 @@ export default function App() {
         </p>
       )}
 
+      {state.view === 'townhall' ? (
+        <TownHall story={story} />
+      ) : (
       <div className="story-layout">
       <StoryNav watch={`${state.chamber}-${year}-${state.layout}`} />
 
@@ -324,7 +338,7 @@ export default function App() {
         className={`story-flow ${state.layout}`}
         tabIndex={-1}
         onKeyDown={onFlowKeyDown}
-        aria-label="Continuous data story"
+        aria-label="Data report"
       >
         <div className="print-summary">
           <strong>FDGA X-Ray</strong>
@@ -462,6 +476,7 @@ export default function App() {
         <Notes meta={meta} />
       </main>
       </div>
+      )}
 
       <footer className="site-footer">
         <img src={`${import.meta.env.BASE_URL}fdga_icon.png`} alt="" width="28" height="27" />

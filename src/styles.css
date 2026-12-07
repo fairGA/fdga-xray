@@ -1450,6 +1450,7 @@ a:focus-visible {
 }
 
 .p-bar {
+  display: flex;
   height: 5px;
   border-radius: 999px;
   background: #f0eef6;
@@ -1459,7 +1460,6 @@ a:focus-visible {
 .p-bar i {
   display: block;
   height: 100%;
-  border-radius: 999px;
 }
 
 .p-val {
@@ -1942,5 +1942,120 @@ a:focus-visible {
 @media (max-width: 1024px) {
   .story-card {
     scroll-margin-top: calc(var(--masthead-h, 0px) + 56px);
+  }
+}
+
+/* ------------------------------------------------------------ Town Hall 2026 view */
+.th-nav {
+  position: sticky;
+  top: var(--nav-top, 12px);
+  max-height: calc(100vh - var(--nav-top, 12px) - 12px);
+  overflow-y: auto;
+  width: 214px;
+  margin: 6px 0 0 12px;
+  padding: 10px 10px 14px;
+  background: rgba(255, 255, 255, 0.86);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: 0 6px 18px rgba(28, 26, 43, 0.06);
+  font-size: 12.5px;
+}
+
+.th-nav ol {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0;
+}
+
+.th-nav button {
+  display: block;
+  width: 100%;
+  min-height: 32px;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  padding: 4px 6px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.th-nav button:hover,
+.th-nav button:focus-visible {
+  background: #f0eef6;
+}
+
+.th-slide {
+  display: inline-block;
+  min-width: 52px;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.th-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.th-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.th-map svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.th-map-title {
+  margin: 0 0 6px;
+  font-size: 14px;
+}
+
+.th-map-tip {
+  min-height: 2.6em;
+}
+
+.th-facts {
+  margin: 6px 0 0;
+  padding-left: 18px;
+  font-size: 13px;
+}
+
+.th-group-row th {
+  background: #f0eef6;
+  text-align: left;
+  font-weight: 700;
+}
+
+.th-range {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+}
+
+.th-range input {
+  width: 160px;
+}
+
+@media (max-width: 1024px) {
+  .th-nav {
+    display: none;
+  }
+
+  .th-grid-3,
+  .th-grid-2 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media print {
+  .th-nav {
+    display: none;
   }
 }

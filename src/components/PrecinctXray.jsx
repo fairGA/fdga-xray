@@ -7,6 +7,7 @@ import { share } from '../lib/tabular';
 import {
   featureBounds,
   fmtInt,
+  fmtLead,
   fmtPct,
   fmtPts,
   geometryToPath,
@@ -155,7 +156,7 @@ export default function PrecinctXray({
           ? `The county's ${scoped.length} precincts, coloured by ${electionLabel} lean. Click any dot — or a row — for the precinct card.`
           : 'Start with any county below, or click a precinct dot directly. Each dot is one of the 2,698 2020 Census VTDs; size shows total votes cast.'
       }
-      footer="Source: vtd/vtd_composite.parquet + boundaries/reference/precinct_scored.geojson (2020 Census VTDs). Precinct lean is the selected election's two-party Democratic share."
+      footer="Source: vtd/vtd_composite.parquet + boundaries/reference/precinct_scored.geojson (2020 Census VTDs). Precinct lean is the selected election's two-party vote share by party."
       aside={
         <>
           <div className="aside-block">
@@ -221,8 +222,8 @@ export default function PrecinctXray({
                 <dd>{fmtInt(countyStats.turnout)}</dd>
               </div>
               <div>
-                <dt>Weighted D share</dt>
-                <dd>{fmtPct(countyStats.lean)}</dd>
+                <dt>Weighted two-party share</dt>
+                <dd>{fmtLead(countyStats.lean)}</dd>
               </div>
               <div>
                 <dt>Black share of VAP</dt>
@@ -232,7 +233,7 @@ export default function PrecinctXray({
 
             {voteShare && (
               <p className="micro-note">
-                {countyName} County voted {fmtPct(voteShare.pctD)} Democratic in {chamberLabel} {year} races.
+                {countyName} County, {chamberLabel} {year} races: D {fmtPct(voteShare.pctD)} · R {fmtPct(1 - voteShare.pctD)} of the two-party vote.
               </p>
             )}
           </div>
@@ -291,8 +292,8 @@ export default function PrecinctXray({
           role="img"
           aria-label={
             selectedCounty
-              ? `Precinct dot map for ${countyName} County, coloured by ${electionLabel} two-party Democratic share; dot size shows votes cast.`
-              : `Statewide precinct dot map of Georgia, coloured by ${electionLabel} two-party Democratic share; dot size shows votes cast.`
+              ? `Precinct dot map for ${countyName} County, coloured by ${electionLabel} two-party vote share by party; dot size shows votes cast.`
+              : `Statewide precinct dot map of Georgia, coloured by ${electionLabel} two-party vote share by party; dot size shows votes cast.`
           }
         >
           {countyPaths.map((c) => (
@@ -315,7 +316,7 @@ export default function PrecinctXray({
               className={`precinct-dot ${selectedPrecinct === p.geoid ? 'is-selected' : ''}`}
               tabIndex={0}
               role="button"
-              aria-label={`${p.name}, ${p.county}: ${fmtPct(p.pct[election])} Democratic, ${fmtInt(p.turnout)} votes`}
+              aria-label={`${p.name}, ${p.county}: ${fmtLead(p.pct[election])}, ${fmtInt(p.turnout)} votes`}
               onMouseMove={(e) => {
                 setHover(p);
                 const box = e.currentTarget.ownerSVGElement.getBoundingClientRect();
@@ -333,7 +334,7 @@ export default function PrecinctXray({
           <div className="map-tooltip" style={{ left: pos.x + 12, top: pos.y + 12 }} role="status">
             <strong>{hover.name || hover.geoid}</strong>
             <span>{hover.county} County</span>
-            <span>D {fmtPct(hover.pct[election])}</span>
+            <span>D {fmtPct(hover.pct[election])} · R {fmtPct(hover.pct[election] == null ? null : 1 - hover.pct[election])}</span>
             <span>{fmtInt(hover.turnout)} votes</span>
           </div>
         )}
@@ -365,8 +366,9 @@ export default function PrecinctXray({
                     <span className="p-county">{p.county}</span>
                     <span className="p-bar">
                       <i style={{ width: `${Math.round((p.pct[election] || 0) * 100)}%`, background: PARTY.D }} />
+                      <i style={{ width: `${Math.round((1 - (p.pct[election] ?? 1)) * 100)}%`, background: PARTY.R }} />
                     </span>
-                    <span className="p-val">{fmtPct(p.pct[election])}</span>
+                    <span className="p-val">{fmtLead(p.pct[election])}</span>
                   </button>
                 </li>
               ))}
@@ -409,8 +411,12 @@ export default function PrecinctXray({
                   <dd>{fmtInt(selected.turnout)}</dd>
                 </div>
                 <div>
-                  <dt>Democratic votes</dt>
-                  <dd>{fmtInt(selected.demVotes)}</dd>
+                  <dt>Two-party margin</dt>
+                  <dd>
+                    {selected.pct[election] == null
+                      ? '—'
+                      : `${selected.pct[election] >= 0.5 ? 'D' : 'R'} +${(Math.abs(2 * selected.pct[election] - 1) * 100).toFixed(1)} pts`}
+                  </dd>
                 </div>
                 <div>
                   <dt>Voting-age pop.</dt>

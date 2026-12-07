@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import Section from './Section';
 import FigureTools from './FigureTools';
-import { countyShifts, fmtInt, fmtPct, niceCap, resolveCountyComparison } from '../lib/data';
+import { countyShifts, fmtInt, fmtLead, fmtPct, niceCap, resolveCountyComparison } from '../lib/data';
 import { countyShiftRows } from '../lib/tabular';
 
 /** Neutral paper colour every cell tint starts from. */
@@ -157,11 +157,11 @@ export default function CountyGrid({ countyVotes, electionKey, year, chamberLabe
     <Section
       id="county-grid"
       kicker="County grid"
-      title={`Every county's swing, ${comparison.prev} → ${comparison.curr}`}
-      lede={`One square per county: the name, and how far its Democratic two-party share moved between ${comparison.prev} and ${comparison.curr}. Blue squares shifted toward Democrats, red toward Republicans, and the deeper the tint the larger the move. The ${stats.flipped.length} outlined counties changed which party wins them.`}
+      title={`Change in two-party vote share by county, ${comparison.prev} → ${comparison.curr}`}
+      lede={`One square per county: the name, and how far its two-party vote share moved between ${comparison.prev} and ${comparison.curr}. Square colour shows the party whose share rose; tint depth shows the size of the change. The ${stats.flipped.length} outlined counties changed which party wins them.`}
       aside={
         <div className="aside-block">
-          <p className="aside-title">The grid in numbers</p>
+          <p className="aside-title">Counts</p>
           <dl className="index-list">
             <div>
               <dt>Shifted toward Democrats</dt>
@@ -213,14 +213,13 @@ export default function CountyGrid({ countyVotes, electionKey, year, chamberLabe
             </div>
           </dl>
           <p className="micro-note">
-            Shifts are measured on the two-party Democratic share, the same measure as sections A01
-            and A02. Very large county swings in a legislative race usually mean one party fielded no
-            candidate in one of the two elections, not that every voter changed sides — hover a square
-            to check the underlying percentages.
+            Shifts are measured on two-party vote share, the same measure as sections A01 and A02.
+            In legislative races, a very large county shift can reflect a race with no candidate from one
+            party in one of the two elections; hover a square to see the underlying percentages.
           </p>
         </div>
       }
-      footer={`Source: fdga/facts.parquet, ${chamberLabel} county totals for ${comparison.prev} and ${comparison.curr}. Shift = ${comparison.curr} Democratic two-party share minus ${comparison.prev}, in percentage points; all ${rows.length} counties shown. Shading saturates at ±${cap} pts.`}
+      footer={`Source: fdga/facts.parquet, ${chamberLabel} county totals for ${comparison.prev} and ${comparison.curr}. Shift = change in two-party share from ${comparison.prev} to ${comparison.curr}, in percentage points, labelled with the party whose share rose; all ${rows.length} counties shown. Shading saturates at ±${cap} pts.`}
     >
       <div className="kpi-row">
         <div className="kpi">
@@ -254,7 +253,7 @@ export default function CountyGrid({ countyVotes, electionKey, year, chamberLabe
       <figure className="chart">
         <FigureTools
           name={`county-grid-${electionKey}-${comparison.prev}-${comparison.curr}`}
-          title={`County swing grid: Democratic share change by county, ${comparison.prev} → ${comparison.curr}`}
+          title={`County grid: change in two-party vote share by county, ${comparison.prev} → ${comparison.curr}`}
           subtitle={`One square per county, shaded by the size of the shift; outlined squares changed partisan majority`}
           data={() => countyShiftRows(rows, electionKey, comparison)}
         />
@@ -287,7 +286,7 @@ export default function CountyGrid({ countyVotes, electionKey, year, chamberLabe
           <svg
             viewBox={`0 0 ${W} ${H}`}
             role="img"
-            aria-label={`Grid heatmap: one square per Georgia county showing its name and the change in Democratic two-party vote share from ${comparison.prev} to ${comparison.curr}; blue squares shifted toward Democrats, red toward Republicans, deeper tint means a larger shift; ${stats.flipped.length} outlined squares changed partisan majority`}
+            aria-label={`Grid heatmap: one square per Georgia county showing its name and the change in two-party vote share from ${comparison.prev} to ${comparison.curr}; square colour shows the party whose share rose, deeper tint means a larger shift; ${stats.flipped.length} outlined squares changed partisan majority`}
           >
             <defs>
               <linearGradient id={`swing-ramp-${electionKey}-${comparison.curr}`} x1="0" y1="0" x2="1" y2="0">
@@ -318,8 +317,8 @@ export default function CountyGrid({ countyVotes, electionKey, year, chamberLabe
                 >
                   <title>
                     {`${r.name} County: ${shiftText(r.shift)} pts ` +
-                      `(${comparison.prev}: ${(r.prevPct * 100).toFixed(1)}% D → ` +
-                      `${comparison.curr}: ${(r.currPct * 100).toFixed(1)}% D)` +
+                      `(${comparison.prev}: ${fmtLead(r.prevPct)} → ` +
+                      `${comparison.curr}: ${fmtLead(r.currPct)})` +
                       `${r.flipped ? ' · changed partisan majority' : ''}`}
                   </title>
                   <rect
@@ -372,7 +371,7 @@ export default function CountyGrid({ countyVotes, electionKey, year, chamberLabe
                 +{cap} pts D
               </text>
               <text x="284" y="9" className="axis-label">
-                change in the Democratic two-party share{saturated ? ` · ${saturated} counties beyond ±${cap}` : ''}
+                change in two-party share{saturated ? ` · ${saturated} counties beyond ±${cap}` : ''}
               </text>
             </g>
 
@@ -394,7 +393,7 @@ export default function CountyGrid({ countyVotes, electionKey, year, chamberLabe
               {Math.abs(hover.shift * 100).toFixed(1)} pts toward {hover.shift >= 0 ? 'Democrats' : 'Republicans'}
             </span>
             <span>
-              {comparison.prev}: {fmtPct(hover.prevPct)} D → {comparison.curr}: {fmtPct(hover.currPct)} D
+              {comparison.prev}: {fmtLead(hover.prevPct)} → {comparison.curr}: {fmtLead(hover.currPct)}
             </span>
             <em>
               rank {rankOf.get(hover.county)} of {rows.length} by size of shift · {fmtInt(hover.currVotes)} votes cast
@@ -408,8 +407,8 @@ export default function CountyGrid({ countyVotes, electionKey, year, chamberLabe
         <div className="map-selected" role="status">
           <strong>{pinnedRow.name} County</strong>
           <span>
-            Democratic two-party share moved from {fmtPct(pinnedRow.prevPct)} in {comparison.prev} to{' '}
-            {fmtPct(pinnedRow.currPct)} in {comparison.curr} — a shift of {Math.abs(pinnedRow.shift * 100).toFixed(1)} points
+            Two-party share D {fmtPct(pinnedRow.prevPct)} · R {fmtPct(1 - pinnedRow.prevPct)} in {comparison.prev}; D{' '}
+            {fmtPct(pinnedRow.currPct)} · R {fmtPct(1 - pinnedRow.currPct)} in {comparison.curr} — a shift of {Math.abs(pinnedRow.shift * 100).toFixed(1)} points
             toward {pinnedRow.shift >= 0 ? 'Democrats' : 'Republicans'}, rank {rankOf.get(pinnedRow.county)} of {rows.length} by
             size. {fmtInt(pinnedRow.prevVotes)} votes were cast in {comparison.prev} and{' '}
             {fmtInt(pinnedRow.currVotes)} in {comparison.curr}.

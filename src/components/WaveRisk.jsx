@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import Section from './Section';
 import FigureTools from './FigureTools';
 import { Hemicycle } from './SeatMix';
-import { fmtPct, PARTY } from '../lib/data';
+import { fmtLead, fmtPct, leanTick, PARTY } from '../lib/data';
 import { districtPrefix, share, twoParty } from '../lib/tabular';
 
 const CURRENT_LINES_FROM = 2024;
@@ -65,8 +65,8 @@ function DistrictGrid({ rows, dc, year, chamber, chamberLabel }) {
     <figure className="chart">
       <FigureTools
         name={`district-grid-${view}-${chamber}-${year}`}
-        title={`${chamberLabel}: every district, ${view === 'mirror' ? 'with the swing reversed' : `${year} result`}`}
-        subtitle="One square per district; tint = margin; dark outline = seat changes hands when the swing is reversed"
+        title={`${chamberLabel}: every district, ${view === 'mirror' ? 'swing reversed' : `${year} result`}`}
+        subtitle="One square per district; tint = margin; dark outline = seat changes party when the swing is reversed"
         data={() =>
           cells.map((r) => ({
             district: `${dc} ${r.district}`,
@@ -82,8 +82,8 @@ function DistrictGrid({ rows, dc, year, chamber, chamberLabel }) {
       />
       <figcaption>
         {view === 'mirror'
-          ? `Swing reversed: ${seatsD} D · ${n - seatsD} R. Outlined: ${flips === 1 ? 'the 1 seat that changes' : `the ${flips} seats that change`} hands.`
-          : `${year} as it happened: ${seatsD} D · ${n - seatsD} R. Outlined: ${flips === 1 ? 'the 1 seat' : `the ${flips} seats`} a reversed swing would flip.`}
+          ? `Swing reversed: ${seatsD} D · ${n - seatsD} R. Outlined: ${flips === 1 ? 'the 1 seat that changes' : `the ${flips} seats that change`} party.`
+          : `${year} actual: ${seatsD} D · ${n - seatsD} R. Outlined: ${flips === 1 ? 'the 1 seat' : `the ${flips} seats`} a reversed swing would flip.`}
       </figcaption>
       <div className="chart-toggle" role="group" aria-label="Grid view">
         <span>Show:</span>
@@ -115,10 +115,10 @@ function DistrictGrid({ rows, dc, year, chamber, chamberLabel }) {
         </svg>
       </div>
       <div className="legend">
-        <span className="legend-item"><i style={{ background: marginFill(0.7) }} /> Democratic seat (deeper = wider margin)</span>
-        <span className="legend-item"><i style={{ background: marginFill(0.3) }} /> Republican seat</span>
-        <span className="legend-item"><i style={{ background: '#fff', border: '2px solid #1c1a2b' }} /> Changes hands when the swing is reversed</span>
-        {hover && <span className="legend-hint">{dc} {hover.district}: {fmtPct(hover.est)} D in {year} → {fmtPct(hover.mirror)} D reversed</span>}
+        <span className="legend-item"><i style={{ background: marginFill(0.7) }} /> Democratic seat</span>
+        <span className="legend-item"><i style={{ background: marginFill(0.3) }} /> Republican seat (deeper = wider margin, both parties)</span>
+        <span className="legend-item"><i style={{ background: '#fff', border: '2px solid #1c1a2b' }} /> Changes party when the swing is reversed</span>
+        {hover && <span className="legend-hint">{dc} {hover.district}: {fmtLead(hover.est)} in {year} → {fmtLead(hover.mirror)} reversed</span>}
       </div>
     </figure>
   );
@@ -236,8 +236,8 @@ export default function WaveRisk({ plans, contestsByYear, statewide, swingBench,
     return (
       <Section
         id="wave-risk"
-        kicker={`Could have gone the other way · ${chamberLabel}`}
-        title={`Pick ${CURRENT_LINES_FROM} or later to test the current lines against a reversed wave`}
+        kicker={`Swing scenarios · ${chamberLabel}`}
+        title={`Select ${CURRENT_LINES_FROM} or later to see swing scenarios on the current lines`}
       />
     );
   }
@@ -247,11 +247,7 @@ export default function WaveRisk({ plans, contestsByYear, statewide, swingBench,
   const loser = winner === 'D' ? 'R' : 'D';
   const mirrorWinnerSeats = winner === 'D' ? m.mirrorD : m.n - m.mirrorD;
   const swingDir = m.swing > 0 ? 'toward Democrats' : 'toward Republicans';
-  const title = Math.abs(m.swing) < 0.01
-    ? `${year} matched the 2018-24 statewide average; reversing each district’s own swing changes ${m.lostUnderMirror.length} ${m.lostUnderMirror.length === 1 ? 'seat' : 'seats'}`
-    : winner
-    ? `If ${year}'s ${pts(m.swing)} swing had run the other way, ${partyName(winner)} would hold ${mirrorWinnerSeats} of ${m.n} ${chamberLabel} seats instead of ${winner === 'D' ? m.seatsD : m.n - m.seatsD}`
-    : `${chamberLabel}: what a reversed ${year} swing would do`;
+  const title = `${chamberLabel} ${year}: seats under the actual result and under swing scenarios`;
 
   // ----- shared helpers for line charts
   const W = 1160;
@@ -286,7 +282,7 @@ export default function WaveRisk({ plans, contestsByYear, statewide, swingBench,
       lean_2018_24: share(r.lean),
       dem_two_party_result: r.actual == null ? null : share(r.actual),
       dem_two_party_estimated: share(r.est),
-      points_from_losing: Math.round(r.cushion * 1000) / 10,
+      margin_above_50_pts: Math.round(r.cushion * 1000) / 10,
       mirror_dem_two_party: share(r.mirror),
       mirror_winner_party: r.mirrorParty,
       flips_under_mirror: r.winnerParty !== r.mirrorParty,
@@ -295,38 +291,38 @@ export default function WaveRisk({ plans, contestsByYear, statewide, swingBench,
   return (
     <Section
       id="wave-risk"
-      kicker={`Could have gone the other way · ${chamberLabel} · ${year}`}
+      kicker={`Swing scenarios · ${chamberLabel} · ${year}`}
       title={title}
-      lede={`Statewide, ${year} ${Math.abs(m.swing) < 0.001 ? 'did not move' : `moved ${pts(m.swing)} ${swingDir}`} compared with the 2018-24 average (${fmtPct(m.base)} → ${fmtPct(m.now)} Democratic, two-party). Same lines, same voters, the swing reversed: ${m.lostUnderMirror.length} seats change hands${winner ? `, and ${partyName(winner)} ${mirrorWinnerSeats * 2 > m.n ? 'keep' : 'lose'} the majority` : ''}. District lines affect which seats are exposed when a swing runs against either party.`}
-      footer={`Mirror swing: a contested district's ${year} result moved by its own swing from its 2018-24 lean, in the opposite direction (mirror = 2 × lean − result). Uncontested districts, which have no ${year} result, use the statewide swing. Statewide swing = average two-party share of ${year}'s statewide races minus the 2018-24 average. Neutral maps: ${insurance?.draws?.toLocaleString() || 'the'} ReCom draws scored on the same composite and shifted uniformly; both maps are aligned on the average district's Democratic share. Estimates, not forecasts: candidates, turnout and incumbency would also change.`}
+      lede={`Statewide, ${year} ${Math.abs(m.swing) < 0.001 ? 'did not move' : `moved ${pts(m.swing)} ${swingDir}`} compared with the 2018-24 average (two-party: D ${fmtPct(m.base)} → ${fmtPct(m.now)}, R ${fmtPct(1 - m.base)} → ${fmtPct(1 - m.now)}). Actual ${year} seats: ${m.seatsD} D · ${m.n - m.seatsD} R. With each district's swing reversed on the same lines: ${m.mirrorD} D · ${m.n - m.mirrorD} R (${m.lostUnderMirror.length} seats change party${winner ? `; ${partyName(winner)} ${mirrorWinnerSeats * 2 > m.n ? 'retain' : 'do not retain'} the majority` : ''}).`}
+      footer={`Mirror swing: a contested district's ${year} result moved by its own swing from its 2018-24 lean, in the opposite direction (mirror = 2 × lean − result). Uncontested districts, which have no ${year} result, use the statewide swing. Statewide swing = average two-party share of ${year}'s statewide races minus the 2018-24 average. Neutral maps: ${insurance?.draws?.toLocaleString() || 'the'} ReCom draws scored on the same composite and shifted uniformly; both maps are aligned on the average district's two-party share. Estimates, not forecasts: candidates, turnout and incumbency would also change.`}
     >
       <figure className="chart">
         <FigureTools
           name={`mirror-swing-${chamber}-${year}`}
           title={`${chamberLabel}: the ${year} result and the same swing reversed`}
-          subtitle="Each dot is a seat; left = what happened, right = the mirror-image wave on the same lines"
+          subtitle="Each dot is a seat; left = actual result, right = each district's swing reversed, same lines"
           data={tableRows}
         />
         <div className="seat-mix-row">
           <Hemicycle
-            title={`${year}: what happened`}
+            title={`${year}: actual result`}
             groups={[
               { label: 'D', count: m.seatsD, color: PARTY.D },
               { label: 'R', count: m.n - m.seatsD, color: PARTY.R },
             ]}
           />
           <Hemicycle
-            title="Same swing, other direction"
+            title="Swing reversed"
             groups={[
               { label: 'D', count: m.mirrorD, color: PARTY.D },
               { label: 'R', count: m.n - m.mirrorD, color: PARTY.R },
             ]}
-            sub={`${m.lostUnderMirror.length} seats change hands`}
+            sub={`${m.lostUnderMirror.length} seats change party`}
           />
         </div>
         {m.lostUnderMirror.length > 0 && (
           <details className="wave-list">
-            <summary>Seats that would change hands ({m.lostUnderMirror.length})</summary>
+            <summary>Seats that change party when reversed ({m.lostUnderMirror.length})</summary>
             <ul className="rank-list">
               {m.lostUnderMirror.map((r) => (
                 <li key={r.district}>
@@ -345,17 +341,17 @@ export default function WaveRisk({ plans, contestsByYear, statewide, swingBench,
       <figure className="chart">
         <FigureTools
           name={`fragility-${chamber}-${year}`}
-          title={`${chamberLabel}: seats if the ${year} vote had moved a few points either way`}
+          title={`${chamberLabel}: seats under a uniform statewide swing from the ${year} result`}
           subtitle="Uniform statewide swing applied to every district's result"
           data={() => m.frag.map((p) => ({ chamber: chamberLabel, year, swing_pts_toward_d: Math.round(p.swing * 1000) / 10, dem_seats: p.seatsD, rep_seats: m.n - p.seatsD }))}
         />
         <figcaption>
           {m.flipAt != null
-            ? `A ${pts(m.flipAt)} swing ${m.flipAt < 0 ? 'toward Republicans' : 'toward Democrats'} from the ${year} result would cost ${partyName(winner)} control of the ${chamberLabel}.`
-            : `${partyName(winner)} keep control across a 20-point swing either way.`}
+            ? `A ${pts(m.flipAt)} swing ${m.flipAt < 0 ? 'toward Republicans' : 'toward Democrats'} from the ${year} result changes majority control of the ${chamberLabel}.`
+            : `Majority control does not change within a 20-point swing either way.`}
         </figcaption>
         <div className="chart-scroll">
-          <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Democratic seats in the ${chamberLabel} against a uniform swing from the ${year} result`}>
+          <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Seats by party in the ${chamberLabel} against a uniform swing from the ${year} result`}>
             <rect x={M.left} y={M.top} width={fx(0) - M.left} height={ph} fill={PARTY.R} opacity="0.04" />
             <rect x={fx(0)} y={M.top} width={M.left + pw - fx(0)} height={ph} fill={PARTY.D} opacity="0.04" />
             {[-0.2, -0.15, -0.1, -0.05, 0, 0.05, 0.1, 0.15, 0.2].map((t) => (
@@ -367,7 +363,7 @@ export default function WaveRisk({ plans, contestsByYear, statewide, swingBench,
             {[0, 0.25, 0.5, 0.75, 1].map((t) => (
               <g key={`y${t}`}>
                 <line x1={M.left} x2={M.left + pw} y1={fy(t * m.n)} y2={fy(t * m.n)} className="gridline" />
-                <text x={M.left - 8} y={fy(t * m.n) + 4} textAnchor="end" className="axis-label">{Math.round(t * m.n)}</text>
+                <text x={M.left - 8} y={fy(t * m.n) + 4} textAnchor="end" className="axis-label">{split(t * m.n)}</text>
               </g>
             ))}
             <line x1={M.left} x2={M.left + pw} y1={fy(half)} y2={fy(half)} stroke="#1c1a2b" strokeDasharray="5 4" />
@@ -394,7 +390,7 @@ export default function WaveRisk({ plans, contestsByYear, statewide, swingBench,
               </g>
             )}
             <text x={M.left + pw / 2} y={H - 10} textAnchor="middle" className="axis-label">← swing toward Republicans (pts) · swing toward Democrats →</text>
-            <text transform={`translate(18 ${M.top + ph / 2}) rotate(-90)`} textAnchor="middle" className="axis-label">Democratic seats</text>
+            <text transform={`translate(18 ${M.top + ph / 2}) rotate(-90)`} textAnchor="middle" className="axis-label">Seats, D–R</text>
           </svg>
         </div>
       </figure>
@@ -402,13 +398,13 @@ export default function WaveRisk({ plans, contestsByYear, statewide, swingBench,
       <figure className="chart">
         <FigureTools
           name={`your-seat-in-a-wave-${chamber}-${year}`}
-          title={`${chamberLabel}: seats each side would lose as a wave against it grows`}
-          subtitle={`Every ${year} winner's cushion over 50%; a wave of k points removes every seat with a smaller cushion`}
-          data={() => m.wave.map((w) => ({ chamber: chamberLabel, year, wave_pts: Math.round(w.swing * 1000) / 10, dem_seats_lost_to_rightward_wave: w.dLost, rep_seats_lost_to_leftward_wave: w.rLost }))}
+          title={`${chamberLabel}: seats each party would lose under a uniform swing against it`}
+          subtitle={`Each ${year} winner's margin above 50%; a swing of k points against a party removes its seats with a smaller margin`}
+          data={() => m.wave.map((w) => ({ chamber: chamberLabel, year, wave_pts: Math.round(w.swing * 1000) / 10, dem_seats_lost_to_swing_toward_rep: w.dLost, rep_seats_lost_to_swing_toward_dem: w.rLost }))}
         />
-        <figcaption>How many of this year&rsquo;s winners would lose if the next wave ran against their party</figcaption>
+        <figcaption>Seats lost by each party as a uniform swing against it increases</figcaption>
         <div className="chart-scroll">
-          <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Seats lost by each party as an adverse wave grows">
+          <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Seats lost by each party as a uniform swing against it increases">
             {[0, 0.025, 0.05, 0.075, 0.1, 0.125, 0.15].map((t) => (
               <g key={t}>
                 <line x1={wx(t)} x2={wx(t)} y1={M.top} y2={M.top + ph} className="gridline" />
@@ -426,16 +422,16 @@ export default function WaveRisk({ plans, contestsByYear, statewide, swingBench,
             {Math.abs(m.swing) <= 0.15 && (
               <g>
                 <line x1={wx(Math.abs(m.swing))} x2={wx(Math.abs(m.swing))} y1={M.top} y2={M.top + ph} stroke="#1c1a2b" strokeDasharray="4 4" />
-                <text x={wx(Math.abs(m.swing)) + 6} y={M.top + 14} className="axis-label">a wave the size of {year}&rsquo;s ({pts(m.swing)})</text>
+                <text x={wx(Math.abs(m.swing)) + 6} y={M.top + 14} className="axis-label">swing of {year}&rsquo;s size ({pts(m.swing)})</text>
               </g>
             )}
-            <text x={M.left + pw / 2} y={H - 10} textAnchor="middle" className="axis-label">Size of a wave against the party (pts) →</text>
+            <text x={M.left + pw / 2} y={H - 10} textAnchor="middle" className="axis-label">Size of swing against the party (pts) →</text>
             <text transform={`translate(18 ${M.top + ph / 2}) rotate(-90)`} textAnchor="middle" className="axis-label">Seats lost</text>
           </svg>
         </div>
         <div className="legend">
-          <span className="legend-item"><i style={{ background: PARTY.D }} /> Democratic winners lost to a rightward wave</span>
-          <span className="legend-item"><i style={{ background: PARTY.R }} /> Republican winners lost to a leftward wave</span>
+          <span className="legend-item"><i style={{ background: PARTY.D }} /> Democratic seats lost to a swing toward Republicans</span>
+          <span className="legend-item"><i style={{ background: PARTY.R }} /> Republican seats lost to a swing toward Democrats</span>
         </div>
       </figure>
 
@@ -444,13 +440,13 @@ export default function WaveRisk({ plans, contestsByYear, statewide, swingBench,
           <FigureTools
             name={`neutral-insurance-${chamber}`}
             title={`${chamberLabel}: seats at every statewide vote share, current map vs neutral maps`}
-            subtitle="Purple = current map; band = middle 90% of neutral maps; dashed = the current map's tilt reversed"
+            subtitle="Purple = current map; band = middle 90% of neutral maps; dashed = current map with parties swapped (symmetry reference)"
             data={() =>
               insurance.line.map((p) => ({
                 chamber: chamberLabel,
                 avg_district_dem_share: share(p.x),
                 current_map_dem_seats: p.enacted,
-                tilt_reversed_dem_seats: p.tilted,
+                parties_swapped_dem_seats: p.tilted,
                 neutral_p5: p.bench?.p5 ?? null,
                 neutral_median: p.bench?.p50 ?? null,
                 neutral_p95: p.bench?.p95 ?? null,
@@ -463,17 +459,17 @@ export default function WaveRisk({ plans, contestsByYear, statewide, swingBench,
             {`Seats as D–R, current map vs neutral-map median. At ${year}'s vote: ${split(insurance.now.enacted)} vs ${split(insurance.now.bench?.p50)}; at the mirror-image vote: ${split(insurance.mirror.enacted)} vs ${split(insurance.mirror.bench?.p50)}; at 50-50: ${split(insurance.even.enacted)} vs ${split(insurance.even.bench?.p50)}.`}
           </figcaption>
           <div className="chart-scroll">
-            <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Democratic seats by statewide vote share under the current ${chamberLabel} map and neutral maps`}>
+            <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Seats by party at each statewide vote share under the current ${chamberLabel} map and neutral maps`}>
               {[0.35, 0.4, 0.45, 0.5, 0.55, 0.6, 0.65].map((t) => (
                 <g key={t}>
                   <line x1={ix(t)} x2={ix(t)} y1={M.top} y2={M.top + ph} className={t === 0.5 ? 'zero-line' : 'gridline'} />
-                  <text x={ix(t)} y={M.top + ph + 18} textAnchor="middle" className="axis-label">{Math.round(t * 100)}%</text>
+                  <text x={ix(t)} y={M.top + ph + 18} textAnchor="middle" className="axis-label">{leanTick(t)}</text>
                 </g>
               ))}
               {[0, 0.25, 0.5, 0.75, 1].map((t) => (
                 <g key={`y${t}`}>
                   <line x1={M.left} x2={M.left + pw} y1={fy(t * m.n)} y2={fy(t * m.n)} className="gridline" />
-                  <text x={M.left - 8} y={fy(t * m.n) + 4} textAnchor="end" className="axis-label">{Math.round(t * m.n)}</text>
+                  <text x={M.left - 8} y={fy(t * m.n) + 4} textAnchor="end" className="axis-label">{split(t * m.n)}</text>
                 </g>
               ))}
               <line x1={M.left} x2={M.left + pw} y1={fy(half)} y2={fy(half)} stroke="#1c1a2b" strokeDasharray="5 4" />
@@ -499,14 +495,14 @@ export default function WaveRisk({ plans, contestsByYear, statewide, swingBench,
                   </g>
                 ) : null,
               )}
-              <text x={M.left + pw / 2} y={H - 10} textAnchor="middle" className="axis-label">Democratic share of the vote in the average district →</text>
-              <text transform={`translate(18 ${M.top + ph / 2}) rotate(-90)`} textAnchor="middle" className="axis-label">Democratic seats</text>
+              <text x={M.left + pw / 2} y={H - 10} textAnchor="middle" className="axis-label">Two-party vote share in the average district (R ← → D)</text>
+              <text transform={`translate(18 ${M.top + ph / 2}) rotate(-90)`} textAnchor="middle" className="axis-label">Seats, D–R</text>
             </svg>
           </div>
           <div className="legend">
             <span className="legend-item"><i style={{ background: '#6440a4' }} /> Current map</span>
             <span className="legend-item"><i style={{ background: '#5c9a3a' }} /> Neutral maps (median, 5th-95th percentile band)</span>
-            <span className="legend-item"><i style={{ background: '#8b87a3' }} /> Same tilt, aimed the other way</span>
+            <span className="legend-item"><i style={{ background: '#8b87a3' }} /> Current map, parties swapped (symmetry reference)</span>
             <span className="legend-hint">Dashed horizontal = majority line</span>
           </div>
         </figure>

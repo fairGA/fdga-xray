@@ -127,17 +127,18 @@ export default function SeatMix({ plans, contestsByYear, ensemble, chamber, cham
     neutral && { view: 'Typical neutral map (ensemble median)', safe_d: neutral.safeD, competitive_d: null, competitive: neutral.comp, competitive_r: null, safe_r: neutral.safeR },
   ].filter(Boolean).map((r) => ({ chamber: chamberLabel, ...r }));
 
-  const title = neutral
-    ? `The ${chamberLabel} map has ${design.comp} competitive seats by design; a typical neutral map has ${neutral.comp}`
-    : `The ${chamberLabel} map has ${design.comp} competitive seats by design`;
+  const title = `${chamberLabel}: safe and competitive seats — current map${usable ? `, ${year} result` : ''}${neutral ? ', ensemble median' : ''}`;
+  const counts = `Current map: ${design.safeD} safe D · ${design.comp} competitive · ${design.safeR} safe R.${
+    neutral ? ` Ensemble median: ${neutral.safeD} safe D · ${neutral.comp} competitive · ${neutral.safeR} safe R.` : ''
+  }`;
 
   return (
     <Section
       id="seat-mix"
       kicker={`Seating charts · ${chamberLabel}${usable ? ` · ${year}` : ''}`}
       title={title}
-      lede={`Each dot is one seat. Left: how the current lines lean on 2018-24 statewide results. ${usable ? `Middle: who actually won in ${year}, with races decided by 7 points or less in lighter shades. ` : ''}Right: the median of neutral maps drawn by computer without partisan data.`}
-      footer="Map design and typical neutral map both use the ensemble's scoring (safe = outside the 46.5-53.5% competitive band on its partisan baseline), so they compare like with like; section A07's lean counts use the plan file's 2018-24 composite and can differ by a seat or two. Close result = contested race with a margin of 7 points or less. Neutral profile = median safe-D and safe-R seat counts from the ReCom ensemble; the remainder are competitive, so the three medians are rounded to sum to the chamber size."
+      lede={`${counts} Each dot is one seat. Left: how the current lines lean on 2018-24 statewide results. ${usable ? `Middle: the winning party in ${year}, with races decided by 7 points or less in lighter shades. ` : ''}Right: the median of ensemble maps drawn by computer without partisan data.`}
+      footer="Map design and typical neutral map both use the ensemble's scoring (safe = outside the 46.5-53.5% competitive band on its partisan baseline), so the two are scored the same way; section A07's lean counts use the plan file's 2018-24 composite and can differ by a seat or two. Close result = contested race with a margin of 7 points or less. Neutral profile = median safe-D and safe-R seat counts from the ReCom ensemble; the remainder are competitive, so the three medians are rounded to sum to the chamber size."
     >
       <figure className="chart">
         <FigureTools

@@ -40,10 +40,33 @@ function tsvCell(v) {
   return cellValue(v).replace(/[\t\r\n]+/g, ' ');
 }
 
+/** Column names that hold a 0–1 two-party share (not a count) for the `dem_` side. */
+const SHARE_KEY = /^dem_(?!seats$|seats_lost|votes)(.*(share|two_party|lean|pres|composite).*)$/;
+
+/**
+ * Party-neutral exports: after every `dem_…` share column, insert the matching
+ * `rep_…` column (1 − value) unless the row already carries one, so no table
+ * presents only one party's share. Count columns (seats, votes) are untouched.
+ * @param {Record<string, unknown>} row one export row
+ * @returns {Record<string, unknown>} the row with paired party columns
+ */
+function pairPartyShares(row) {
+  const out = {};
+  for (const [k, v] of Object.entries(row)) {
+    out[k] = v;
+    const m = SHARE_KEY.exec(k);
+    const repKey = m ? `rep_${m[1]}` : null;
+    if (repKey && !(repKey in row) && (v == null || (typeof v === 'number' && v >= 0 && v <= 1))) {
+      out[repKey] = v == null ? null : share(1 - v);
+    }
+  }
+  return out;
+}
+
 /** Resolve the `data` prop: an array of rows or a function returning one. */
 export function resolveRows(data) {
   const rows = typeof data === 'function' ? data() : data;
-  return Array.isArray(rows) ? rows.filter((r) => r && typeof r === 'object') : [];
+  return Array.isArray(rows) ? rows.filter((r) => r && typeof r === 'object').map(pairPartyShares) : [];
 }
 
 export function toCsv(rows) {
@@ -93,8 +116,11 @@ export function countyShiftRows(rows, office, comparison) {
     from_year: comparison?.prev,
     to_year: comparison?.curr,
     dem_two_party_from: share(r.prevPct),
+    rep_two_party_from: share(r.prevPct == null ? null : 1 - r.prevPct),
     dem_two_party_to: share(r.currPct),
-    shift_pts_toward_dem: r.shift == null ? null : Math.round(r.shift * 10000) / 100,
+    rep_two_party_to: share(r.currPct == null ? null : 1 - r.currPct),
+    shift_pts: r.shift == null ? null : Math.round(Math.abs(r.shift) * 10000) / 100,
+    shift_toward: r.shift == null ? null : r.shift > 0 ? 'D' : r.shift < 0 ? 'R' : 'none',
     majority_flipped: r.flipped,
     votes_from: r.prevVotes,
     votes_to: r.currVotes,

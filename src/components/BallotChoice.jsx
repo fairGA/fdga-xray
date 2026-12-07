@@ -24,7 +24,7 @@ function bucket(c) {
  * as a whole (House + Senate) over time, and, for one year, how many votes were
  * cast in races where the outcome was never in doubt.
  */
-export default function BallotChoice({ contests, statewide, year }) {
+export default function BallotChoice({ contests, statewide, year, code }) {
   const assembly = useMemo(() => {
     const house = contests?.state_house || {};
     const senate = contests?.state_senate || {};
@@ -99,9 +99,10 @@ export default function BallotChoice({ contests, statewide, year }) {
   return (
     <Section
       id="ballot-choice"
+      code={code}
       kicker={`General Assembly · ${sel.year}`}
-      title={`${sel.uncontested} of ${sel.total} General Assembly seats were uncontested in ${sel.year}; ${sel.close} were competitive`}
-      lede={`${legisTotal ? `${fmtPct(legisShare('uncontested'), 0)} of the votes cast for the legislature in ${year} went to races with only one candidate, and ${fmtPct(legisShare('close'), 0)} to competitive races. ` : ''}${dropoff != null && dropoff > 0 ? `${fmtCompact(dropoff)} fewer votes were cast for State House than for ${top.race} (${fmtPct(dropoff / top.total, 0)}).` : ''}${sel.incWon != null ? ` Incumbents won ${sel.incWon} seats; ${sel.newMembers} winners were not incumbents.` : ''}`}
+      title={`General Assembly ${sel.year}: uncontested, contested and competitive races`}
+      lede={`${sel.uncontested} of ${sel.total} General Assembly seats were uncontested in ${sel.year}; ${sel.close} were competitive. ${legisTotal ? `${fmtPct(legisShare('uncontested'), 0)} of the votes cast for the legislature in ${year} went to races with one candidate, and ${fmtPct(legisShare('close'), 0)} to competitive races. ` : ''}${dropoff != null && dropoff > 0 ? `${fmtCompact(dropoff)} fewer votes were cast for State House than for ${top.race} (${fmtPct(dropoff / top.total, 0)}).` : ''}${sel.incWon != null ? ` Incumbents won ${sel.incWon} seats; ${sel.newMembers} winners were not incumbents.` : ''}`}
       footer="House and Senate combined; 2002 House used multi-member districts. Competitive = margin of 7 points or less. Incumbent counts come from the '(I)' tag on winners in the 2026 SOS file, which earlier years do not carry, and cannot count incumbents who lost. Statewide races are classed by their statewide margin."
     >
       <figure className="chart">
@@ -173,7 +174,7 @@ export default function BallotChoice({ contests, statewide, year }) {
               }))
             }
           />
-          <figcaption>Each bar is one office; the shading shows how many of its votes went to races with no real contest</figcaption>
+          <figcaption>Each bar is one office; the shading shows how many of its votes went to uncontested, non-competitive and competitive races</figcaption>
           <div className="chart-scroll">
             <svg viewBox={`0 0 ${VW} ${VH}`} role="img" aria-label={`Votes cast by office in ${year}, split by race competitiveness`}>
               {[0, 0.25, 0.5, 0.75, 1].map((t) => (

@@ -159,12 +159,8 @@ export default function Representation({ effect, ensemble, stateVap, chamberLabe
     <Section
       id="representation"
       kicker={`Representation · ${chamberLabel}`}
-      title={
-        crossed.length
-          ? `The 2024 map added ${crossed.length} Black-majority ${crossed.length === 1 ? 'district' : 'districts'} — the court-ordered remedy`
-          : `${blackMajority} Black-majority districts, ${coalitionNow} where minorities form a majority`
-      }
-      lede={`Fairness has a second test beyond partisanship: does the map reflect Georgia's diversity, and does it comply with the Voting Rights Act? Every ${chamberLabel.toLowerCase()} district is classified from its own voting-age population — Black-majority at ${Math.round(th.majority * 100)}% or more, minority influence between ${Math.round(th.influenceLo * 100)}% and ${Math.round(th.influenceHi * 100)}%. Under the ${effect.current.label} there are ${blackMajority} Black-majority districts, ${coalitionNow} where all minorities together form a majority, and ${influenceNow} influence districts; under the ${effect.prior.label} the counts were ${priorBlackMajority} and ${rep.prior.counts.blackMajority + rep.prior.counts.coalitionMajority}.`}
+      title={`${chamberLabel}: district composition by Black and minority voting-age population`}
+      lede={`Every ${chamberLabel.toLowerCase()} district is classified from its own voting-age population — Black-majority at ${Math.round(th.majority * 100)}% or more, minority influence between ${Math.round(th.influenceLo * 100)}% and ${Math.round(th.influenceHi * 100)}%. Under the ${effect.current.label} there are ${blackMajority} Black-majority districts, ${coalitionNow} where all minorities together form a majority, and ${influenceNow} influence districts; under the ${effect.prior.label} the counts were ${priorBlackMajority} and ${rep.prior.counts.blackMajority + rep.prior.counts.coalitionMajority}.${crossed.length ? ` ${crossed.length} ${crossed.length === 1 ? 'district' : 'districts'} crossed the 50% Black VAP line between the two maps.` : ''}`}
       aside={
         <>
           <div className="aside-block">
@@ -212,7 +208,7 @@ export default function Representation({ effect, ensemble, stateVap, chamberLabe
               </dl>
               <p className="micro-note">
                 {fmtInt(stateVap.vap)} voting-age residents, 2020 Census. {stateMinority != null &&
-                  `If ${fmtPct(stateMinority)} of voters are a minority and ${coalitionNow} of ${effect.seats} districts are minority-majority, the map is ${Math.abs(coalitionNow / effect.seats - stateMinority) < 0.05 ? 'close to' : coalitionNow / effect.seats < stateMinority ? 'below' : 'above'} that share of the chamber.`}
+                  `Minority share of voting-age population: ${fmtPct(stateMinority)}. Minority-majority districts: ${coalitionNow} of ${effect.seats} (${fmtPct(coalitionNow / effect.seats)}).`}
               </p>
             </div>
           )}
@@ -244,7 +240,7 @@ export default function Representation({ effect, ensemble, stateVap, chamberLabe
           </div>
         </>
       }
-      footer={`Method: each district is classified from the voting-age population carried in its own plan file — ${effect.prior.label} and ${effect.current.label}. Black share is any-part Black VAP, the same expansive definition the 2022 FDGA/PGP evaluation used for enacted-map counts. Majority = ${Math.round(th.majority * 100)}%+, influence = ${Math.round(th.influenceLo * 100)}–${Math.round(th.influenceHi * 100)}%.${benchRows.length ? ` Benchmarks: FDGA neutral-ensemble scorecard, ${ensemble.demographicSource?.source === 'cvap' ? `${ensemble.demographicSource.year} ACS CVAP` : 'CVAP'} — citizen voting-age population, which excludes non-citizens and so runs a little higher than the VAP counts here.` : ' This chamber has no CVAP benchmark run, so only the two maps are compared.'}`}
+      footer={`Method: each district is classified from the voting-age population carried in its own plan file — ${effect.prior.label} and ${effect.current.label}. Black share is any-part Black VAP, the same definition the 2022 FDGA/PGP evaluation used for enacted-map counts. Majority = ${Math.round(th.majority * 100)}%+, influence = ${Math.round(th.influenceLo * 100)}–${Math.round(th.influenceHi * 100)}%.${benchRows.length ? ` Benchmarks: FDGA neutral-ensemble scorecard, ${ensemble.demographicSource?.source === 'cvap' ? `${ensemble.demographicSource.year} ACS CVAP` : 'CVAP'} — citizen voting-age population, which excludes non-citizens and so runs a little higher than the VAP counts here.` : ' This chamber has no CVAP benchmark run, so only the two maps are compared.'}`}
     >
       <div className="kpi-row">
         <div className="kpi is-flag">
@@ -555,17 +551,15 @@ export default function Representation({ effect, ensemble, stateVap, chamberLabe
       </figure>
 
       <p className="micro-note">
-        Read a row as: what the two enacted maps contain, against what maps drawn without any
-        demographic target contain. A count above the neutral range is not a fault — it is usually the
-        Voting Rights Act remedy showing up in the numbers. A count below it is where a
-        vote-dilution claim starts.
+        Each row compares the two enacted maps with maps drawn without any demographic target. Voting
+        Rights Act remedies are one reason a count can sit above the ensemble range.
       </p>
 
       <div className="law-note">
         <p>
-          <strong>Why these counts move.</strong> On 26 October 2023 a federal court held that the
+          <strong>Court ruling.</strong> On 26 October 2023 a federal court held that the
           2021 House and Senate plans violated Section 2 of the Voting Rights Act and required new
-          Black-majority districts. The {effect.current.label} is that remedy: {crossed.length}{' '}
+          Black-majority districts. The {effect.current.label} is the remedial plan: {crossed.length}{' '}
           {crossed.length === 1 ? 'district' : 'districts'} crossed the 50% Black VAP line (
           {crossed.map((d) => `${dc} ${d.district}`).join(', ') || 'none'}), taking Black-majority{' '}
           {chamberLabel.toLowerCase()} seats from {priorBlackMajority} to {blackMajority}.
@@ -579,7 +573,7 @@ export default function Representation({ effect, ensemble, stateVap, chamberLabe
         <p>
           <strong>Any-part Black.</strong> A district counts as Black-majority when people who are
           Black alone <em>or in combination</em> reach 50% of VAP. The 2022 FDGA/PGP evaluation used
-          the same expansive definition for its enacted-map column and noted that the narrower
+          the same definition for its enacted-map column and noted that the narrower
           Black-alone definition gives lower counts — the plan files carry that too (
           {fmtInt(
             effect.districts.filter((d) => (d.currentDemo?.blackAlone ?? 0) >= 0.5).length,

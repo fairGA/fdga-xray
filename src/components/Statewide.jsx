@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import Section from './Section';
 import FigureTools from './FigureTools';
-import { fmtCompact, fmtPct, fmtGap, scaleLinear, PARTY } from '../lib/data';
+import { fmtCompact, fmtPct, fmtGap, leanTick, scaleLinear, PARTY } from '../lib/data';
 import { share, twoParty } from '../lib/tabular';
 
 const SERIES = [
@@ -19,7 +19,7 @@ export default function Statewide({ statewide, chamberRow, chamberLabel, year, o
   // Full card width; viewBox ≈ rendered size so fonts stay crisp (~1:1).
   const W = 1060;
   const H = 400;
-  const M = { top: 24, right: 24, bottom: 32, left: 52 };
+  const M = { top: 24, right: 24, bottom: 32, left: 62 };
 
   const years = useMemo(
     () => Array.from(new Set(statewide.map((d) => d.year))).sort((a, b) => a - b),
@@ -61,15 +61,15 @@ export default function Statewide({ statewide, chamberRow, chamberLabel, year, o
   return (
     <Section
       id="swing"
-      kicker={`Statewide baseline — ${year}`}
-      title={`Georgia ${year}: How statewide votes translate to district seats`}
+      kicker={`Statewide vote · ${year}`}
+      title={`Georgia ${year}: statewide vote share and ${chamberLabel} seat share`}
       lede={selected ? `In ${year}, statewide two-party votes split ${split('votes')}; ${chamberLabel.toLowerCase()} seats split ${split('seats')}.${recentNote}` : 'Select a year to see results.'}
       footer={`Source: fdga/statewide.parquet (two-party vote share, general elections).${year === 2026 ? ' 2026 results as of 11/20/2026, from the Redistricting Data Hub.' : ''}`}
     >
       <p className="micro-note">
         <strong>About party framing:</strong> these are two-party shares, so each party&rsquo;s figure is 100%
-        minus the other&rsquo;s. Where a chart or sentence shows only one share, it is the Democratic one, chosen
-        only because it comes first alphabetically. It implies no preference.
+        minus the other&rsquo;s. Charts read from a 50% line: one party leads on one side of it and the other
+        party on the other side, and axes are labelled with the leading party&rsquo;s share on each side.
       </p>
 
       <div className="kpi-row">
@@ -110,8 +110,8 @@ export default function Statewide({ statewide, chamberRow, chamberLabel, year, o
       <figure className="chart">
         <FigureTools
           name={`statewide-swing-${year}`}
-          title="Democratic share of the statewide vote"
-          subtitle="Georgia general elections, 2000-2026; the highlighted year is selected above"
+          title="Share of the statewide vote by party"
+          subtitle={`Georgia general elections, ${years[0]}-${years[years.length - 1]}; two-party share, the highlighted year is selected above`}
           data={() =>
             series.flatMap((s) =>
               s.points.map((p) => ({
@@ -126,17 +126,18 @@ export default function Statewide({ statewide, chamberRow, chamberLabel, year, o
                 dem_share_of_total: share(p.total ? p.d / p.total : null),
                 rep_share_of_total: share(p.total ? p.r / p.total : null),
                 dem_two_party: twoParty(p.d, p.r),
+                rep_two_party: twoParty(p.r, p.d),
               })),
             )
           }
         />
-        <figcaption>Democratic share of the two-party vote, statewide contests</figcaption>
-        <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Line chart of Democratic two-party vote share in Georgia statewide elections, 2000 to 2024">
+        <figcaption>Share of votes by party, statewide contests: above the 50% line the Democratic candidate led, below it the Republican</figcaption>
+        <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Line chart of two-party vote share by party in Georgia statewide elections, ${years[0]} to ${years[years.length - 1]}`}>
           {[0.4, 0.45, 0.5, 0.55, 0.6].map((t) => (
             <g key={t}>
               <line x1={M.left} x2={W - M.right} y1={y(t)} y2={y(t)} className="gridline" />
               <text x={M.left - 8} y={y(t) + 4} textAnchor="end" className="axis-label">
-                {(t * 100).toFixed(0)}%
+                {leanTick(t)}
               </text>
             </g>
           ))}
@@ -174,7 +175,7 @@ export default function Statewide({ statewide, chamberRow, chamberLabel, year, o
                   strokeWidth="1.8"
                   tabIndex={0}
                   role="button"
-                  aria-label={`${s.label} ${p.year}: ${fmtPct(p.pctD)} Democratic`}
+                  aria-label={`${s.label} ${p.year}: D ${fmtPct(p.pctD)}, R ${fmtPct(p.pctR)}`}
                   onMouseEnter={() => setHover({ ...p, label: s.label, color: s.color })}
                   onMouseLeave={() => setHover(null)}
                   onFocus={() => setHover({ ...p, label: s.label, color: s.color })}
@@ -217,13 +218,15 @@ export default function Statewide({ statewide, chamberRow, chamberLabel, year, o
         if (!avg.length) return null;
         const ay = scaleLinear([0.34, 0.66], [H - M.bottom, M.top]);
         const SWING = 0.05;
-        const last = avg[avg.length - 1];
+        // Follow the year picker; if the selected year had no statewide race, say so and show the latest.
+        const picked = avg.find((a) => a.year === year);
+        const last = picked || avg[avg.length - 1];
         const swingYears = avg.filter((a) => Math.abs(a.margin) <= SWING);
         return (
           <figure className="chart">
             <FigureTools
               name="statewide-average-r-vs-d"
-              title="Is Georgia still a swing state? Republican vs Democratic statewide vote share"
+              title="Average statewide vote share by party, by year"
               subtitle="Average of that year's statewide races (President, Governor, US Senate); shaded years were decided by 5 points or less"
               data={() =>
                 avg.map((a) => ({
@@ -237,9 +240,13 @@ export default function Statewide({ statewide, chamberRow, chamberLabel, year, o
               }
             />
             <figcaption>
-              In {last.year} the statewide average margin was {Math.abs(last.margin * 100).toFixed(1)} points toward {last.margin > 0 ? 'Democrats' : 'Republicans'}.
+              {picked ? '' : `No statewide race in ${year}; showing ${last.year}. `}
+              In {last.year} the statewide average margin was {Math.abs(last.margin * 100).toFixed(1)} points
+              {Math.abs(last.margin) < 0.0005 ? '' : ` toward ${last.margin > 0 ? 'Democrats' : 'Republicans'}`}
+              {Math.abs(last.margin) <= SWING ? ', within the 5-point swing range' : ', outside the 5-point swing range'}
+              {` (${last.offices.replace(/_/g, ' ')}).`}
             </figcaption>
-            <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Republican and Democratic average statewide vote share by year">
+            <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Average statewide vote share by party, by year">
               {swingYears.map((a) => (
                 <rect key={a.year} x={x(a.year) - 16} width="32" y={M.top} height={H - M.bottom - M.top} fill="#6440a4" opacity="0.1" />
               ))}
@@ -252,12 +259,24 @@ export default function Statewide({ statewide, chamberRow, chamberLabel, year, o
               {avg.map((a) => (
                 <text key={a.year} x={x(a.year)} y={H - 8} textAnchor="middle" className="axis-label">{a.year}</text>
               ))}
+              <line x1={x(last.year)} x2={x(last.year)} y1={M.top} y2={H - M.bottom} className="year-rule" />
+              <text x={x(last.year)} y={M.top - 5} textAnchor="middle" className="year-flag">{last.year}</text>
               {[['pctR', PARTY.R], ['pctD', PARTY.D]].map(([k, c]) => (
                 <g key={k}>
                   <path d={avg.map((a, i) => `${i ? 'L' : 'M'}${x(a.year)},${ay(a[k])}`).join('')} fill="none" stroke={c} strokeWidth="2.6" />
                   {avg.map((a) => (
-                    <circle key={a.year} cx={x(a.year)} cy={ay(a[k])} r="3.6" fill={c}>
-                      <title>{`${a.year}: ${fmtPct(a[k])} (${a.offices})`}</title>
+                    <circle
+                      key={a.year}
+                      cx={x(a.year)}
+                      cy={ay(a[k])}
+                      r={a.year === last.year ? 5.5 : 3.6}
+                      fill={c}
+                      stroke={a.year === last.year ? '#1c1a2b' : 'none'}
+                      strokeWidth="1.5"
+                      className="dot"
+                      onClick={() => onYear(a.year)}
+                    >
+                      <title>{`${a.year}: ${k === 'pctD' ? 'Democratic' : 'Republican'} ${fmtPct(a[k])} (${a.offices.replace(/_/g, ' ')}) — click to select`}</title>
                     </circle>
                   ))}
                 </g>
@@ -270,7 +289,7 @@ export default function Statewide({ statewide, chamberRow, chamberLabel, year, o
             <div className="legend">
               <span className="legend-item"><i style={{ background: PARTY.R }} /> Republican statewide vote</span>
               <span className="legend-item"><i style={{ background: PARTY.D }} /> Democratic statewide vote</span>
-              <span className="legend-hint">Shaded = swing year (margin 5 pts or less)</span>
+              <span className="legend-hint">Shaded = swing year (margin 5 pts or less) · click a point to jump to that year</span>
             </div>
           </figure>
         );

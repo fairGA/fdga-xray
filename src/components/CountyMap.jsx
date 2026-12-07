@@ -5,6 +5,7 @@ import { share, twoParty } from '../lib/tabular';
 import {
   featureBounds,
   fmtInt,
+  fmtLead,
   fmtPct,
   geometryToPath,
   leanColor,
@@ -81,18 +82,18 @@ export default function CountyMap({
   return (
     <Section
       id="counties"
-      kicker="Geography of the vote"
-      title="Where the votes are"
+      kicker="County results"
+      title={`Two-party vote share by county${usingChamber ? `, ${chamberLabel} ${year}` : ", 2018–2024 composite"}`}
       lede={
         usingChamber
-          ? `County-level two-party share for ${chamberLabel} races in ${year}. Blue counties are not automatically Democratic seats — district lines decide that — so read this alongside the district sections.`
+          ? `County-level two-party vote share by party for ${chamberLabel} races in ${year}. A county's colour does not decide which party wins its seats — district lines do — so read this alongside the district sections.`
           : 'County lean from the 2018–2024 composite (no chamber county result for this year).'
       }
       footer="Source: fdga/facts.parquet aggregated by county; fallback lean is the VTD composite. Click a county to open its precincts."
       aside={
         <>
           <div className="aside-block">
-            <h3 className="aside-title">Most Democratic</h3>
+            <h3 className="aside-title">Highest Democratic share</h3>
             <ul className="rank-list">
               {ranked.slice(0, 5).map((r) => (
                 <li key={r.fips}>
@@ -108,7 +109,7 @@ export default function CountyMap({
             </ul>
           </div>
           <div className="aside-block">
-            <h3 className="aside-title">Most Republican</h3>
+            <h3 className="aside-title">Highest Republican share</h3>
             <ul className="rank-list">
               {ranked.slice(-5).reverse().map((r) => (
                 <li key={r.fips}>
@@ -130,7 +131,7 @@ export default function CountyMap({
         <FigureTools
           name={`county-map-${chamberLabel}-${year}`}
           title={usingChamber ? `${chamberLabel} ${year}: county result` : 'County lean, 2018-2024 composite'}
-          subtitle="Democratic share of the two-party vote by county"
+          subtitle="Two-party vote share by party, by county"
           background="#f7f6fb"
           data={() =>
             ranked.map((r) => {
@@ -144,7 +145,9 @@ export default function CountyMap({
                 votes_r: vote?.r ?? null,
                 votes_other: vote?.other ?? null,
                 votes_total: r.votes ?? null,
+                rep_share_shown: share(r.pctD == null ? null : 1 - r.pctD),
                 dem_two_party: vote ? twoParty(vote.d || 0, vote.r || 0) : null,
+                rep_two_party: vote ? twoParty(vote.r || 0, vote.d || 0) : null,
               };
             })
           }
@@ -153,7 +156,7 @@ export default function CountyMap({
           viewBox={`0 0 ${W} ${H}`}
           className="county-map"
           role="img"
-          aria-label={`County choropleth of Democratic two-party share, ${usingChamber ? `${chamberLabel} ${year}` : '2018-2024 composite'}`}
+          aria-label={`County choropleth of two-party vote share by party, ${usingChamber ? `${chamberLabel} ${year}` : '2018-2024 composite'}`}
         >
           {shapes.map(({ ft, d }) => {
             const row = byFips.get(ft.properties.fips);
@@ -166,7 +169,7 @@ export default function CountyMap({
                 className={`county ${isSel ? 'is-selected' : ''}`}
                 tabIndex={0}
                 role="button"
-                aria-label={`${ft.properties.name} County: ${row ? fmtPct(row.pctD) : 'no data'} Democratic`}
+                aria-label={`${ft.properties.name} County: ${row ? fmtLead(row.pctD) : 'no data'}`}
                 onMouseMove={(e) => {
                   setHover(row || null);
                   const box = e.currentTarget.ownerSVGElement.getBoundingClientRect();
@@ -184,7 +187,7 @@ export default function CountyMap({
         {hover && (
           <div className="map-tooltip" style={{ left: pos.x + 12, top: pos.y + 12 }} role="status">
             <strong>{hover.name} County</strong>
-            <span>D {fmtPct(hover.pctD)}</span>
+            <span>D {fmtPct(hover.pctD)} · R {fmtPct(1 - hover.pctD)}</span>
             <span>{fmtInt(hover.votes)} votes</span>
             <em>{hover.source === 'chamber' ? `${chamberLabel} ${year}` : 'composite lean'}</em>
           </div>
@@ -199,7 +202,12 @@ export default function CountyMap({
         {selected && (
           <div className="map-selected">
             <strong>{selected.name} County</strong>
-            <span>{fmtPct(selected.pctD)} Democratic · {fmtInt(selected.demVotes)} D votes</span>
+            <span>
+              D {fmtPct(selected.pctD)} · R {fmtPct(1 - selected.pctD)}
+              {selected.source === 'chamber' && countyVotes?.[selected.name.toUpperCase()]
+                ? ` · ${fmtInt(countyVotes[selected.name.toUpperCase()].d)} D / ${fmtInt(countyVotes[selected.name.toUpperCase()].r)} R votes`
+                : ''}
+            </span>
             <button type="button" className="primary-button" onClick={onExplore}>
               Open {selected.name} precincts →
             </button>

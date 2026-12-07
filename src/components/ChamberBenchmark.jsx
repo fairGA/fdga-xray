@@ -129,17 +129,16 @@ export default function ChamberBenchmark({ ensembles, chambers }) {
     <Section
       id="chambers"
       kicker="All three chambers"
-      title="House, Senate and Congress against their own neutral benchmarks"
-      lede={`The rest of this story filters to one chamber; this is the side-by-side view. Each dot is one enacted map's percentile rank among the neutral maps drawn for its own chamber — ${order.map((c) => `${c.label} ${fmtInt(ensembles[c.key].run.draws)}`).join(', ')}. A dot inside the shaded band is where geography alone could have landed; outside it, fewer than 5 in 100 neutral maps do.`}
+      title="House, Senate and Congress: percentile rank within each chamber's ensemble"
+      lede={`Other sections show one chamber at a time; this section shows all three. Each dot is one enacted map's percentile rank among the neutral maps drawn for its own chamber — ${order.map((c) => `${c.label} ${fmtInt(ensembles[c.key].run.draws)}`).join(', ')}. The shaded band is the 5th–95th percentile of each ensemble.`}
       aside={
         <>
           <div className="aside-block">
-            <p className="aside-title">Reading the three chambers together</p>
+            <p className="aside-title">Comparing chambers</p>
             <p className="micro-note">
-              Percentiles are within-chamber, so they answer “how unusual is this map for an elected
-              body of this size and geography?”, not “which chamber is worse”. A 100th-percentile
-              efficiency gap in the Senate and a 90th in Congress are both outliers; the raw values are
-              not comparable across chambers, the ranks are.
+              Percentiles are computed within each chamber&rsquo;s ensemble, so they describe how a map
+              ranks for a body of that size and geography. Raw values are not comparable across
+              chambers; percentile ranks are.
             </p>
           </div>
           <div className="aside-block">
@@ -190,7 +189,7 @@ export default function ChamberBenchmark({ ensembles, chambers }) {
       <figure className="chart">
         <FigureTools
           name="benchmark-all-chambers"
-          title="House, Senate and Congress: percentile rank on every fairness test"
+          title="House, Senate and Congress: percentile rank on every metric"
           subtitle="Each row is one test; each dot is one chamber's enacted map ranked among its own neutral maps"
           data={() =>
             [...rows, ...demoRows].flatMap((r) =>
@@ -215,7 +214,7 @@ export default function ChamberBenchmark({ ensembles, chambers }) {
           <svg
             viewBox={`0 0 ${W} ${H}`}
             role="img"
-            aria-label={`Dot plot of ${rows.length} fairness tests against ${order.length} chambers, showing each enacted map's percentile rank among its own neutral ensemble`}
+            aria-label={`Dot plot of ${rows.length} metrics against ${order.length} chambers, showing each enacted map's percentile rank among its own neutral ensemble`}
           >
             <rect x={x(0.05)} y={M.top - 14} width={x(0.95) - x(0.05)} height={rows.length * rowH + 8} rx="10" fill="#6440a4" opacity="0.08" />
             <text x={(x(0.05) + x(0.95)) / 2} y={M.top - 20} textAnchor="middle" className="axis-label">
@@ -400,9 +399,8 @@ export default function ChamberBenchmark({ ensembles, chambers }) {
 
       <div className="law-note">
         <p>
-          <strong>What this section can answer, and what it cannot.</strong> Percentile ranks are
-          computed inside each chamber&rsquo;s own ensemble, so they say how unusual a map is for that
-          chamber — not which chamber is gerrymandered worse. Raw values are not comparable across
+          <strong>Scope.</strong> Percentile ranks are computed inside each chamber&rsquo;s own
+          ensemble, so they describe each map relative to that chamber only. Raw values are not comparable across
           chambers of 180, 56 and 14 seats; the ranks are.
         </p>
         <p>
@@ -410,8 +408,8 @@ export default function ChamberBenchmark({ ensembles, chambers }) {
           voting-age population run, so its minority benchmarks cannot be reported against a neutral
           range. Section D03 still counts the House&rsquo;s majority, coalition and influence districts
           from the plan files themselves ({' '}
-          <em>enacted vs previous map</em>); only the benchmark comparison is missing, and the gap is
-          in the scorecard, not in the census data.
+          <em>enacted vs previous map</em>); only the benchmark comparison is unavailable, because the
+          scorecard lacks that run.
         </p>
       </div>
     </Section>
