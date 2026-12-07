@@ -19,9 +19,9 @@ FGDP_ROOT="$(pwd)"
 declare -A APPS=(
   [fdex]="fdex/scripts/sync_data.sh"
   [lrdb]="lrdb/scripts/sync_data.sh"
-  [map-compare]="map-compare/scripts/sync_data.sh"
-  [fdga-chain]="fdga-chain/scripts/sync_data.sh"
-  [fdworkbench]="fdworkbench/scripts/sync_data.sh"
+  [mcompare]="mcompare/scripts/sync_data.sh"
+  [gerrychain]="gerrychain/scripts/sync_data.sh"
+  [workbench]="workbench/scripts/sync_data.sh"
 )
 
 # ---------------------------------------------------------------------------

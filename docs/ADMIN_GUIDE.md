@@ -59,7 +59,7 @@ cd ~/codebox/fgdp/fdp
 uv sync
 uv pip install -e .          # install fdp as editable package
 
-cd ~/codebox/fgdp/fdga-chain
+cd ~/codebox/fgdp/gerrychain
 uv sync
 ```
 
@@ -91,7 +91,7 @@ These files are gitignored (large). Store them on the local machine or Google Dr
 ### Verify Modal secrets are current
 
 ```bash
-cd ~/codebox/fgdp/fdga-chain
+cd ~/codebox/fgdp/gerrychain
 modal secret list
 ```
 
@@ -126,7 +126,7 @@ Jobs are dispatched to Modal (serverless) and run asynchronously.
 ### Fire a run (async — returns immediately)
 
 ```bash
-cd ~/codebox/fgdp/fdga-chain
+cd ~/codebox/fgdp/gerrychain
 
 uv run python scripts/run_ensemble.py \
     --config ../fdp/configs/benchmarks/ga_congress_2026_v2.yml \
@@ -482,8 +482,8 @@ conn.execute("""
 ### Live Modal logs
 
 ```bash
-cd ~/codebox/fgdp/fdga-chain
-modal app logs fdga-chain --follow
+cd ~/codebox/fgdp/gerrychain
+modal app logs gerrychain --follow
 ```
 
 ---
@@ -494,11 +494,11 @@ modal app logs fdga-chain --follow
 
 ```bash
 # Check catalog for failed runs
-cd ~/codebox/fgdp/fdga-chain
+cd ~/codebox/fgdp/gerrychain
 DATABASE_URL="..." modal run modal_app.py::list_runs
 
 # Tail recent logs (includes errors)
-modal app logs fdga-chain 2>&1 | grep -E 'ERROR|Error|Traceback|failed' \
+modal app logs gerrychain 2>&1 | grep -E 'ERROR|Error|Traceback|failed' \
     | grep -v 'Runner failed\|secret\|fetch task' | tail -30
 ```
 
@@ -585,7 +585,7 @@ Charts output to `fdp/data/repos/main/ensemble/charts/`:
 | Where | Name | What |
 |---|---|---|
 | Modal | `fdga-chain-secrets` | `MAPBOX_TOKEN` (if map serving is needed) |
-| `fdga-chain/.env` | Various | Local dev only |
+| `gerrychain/.env` | Various | Local dev only |
 
 **Supabase / `DATABASE_URL` is no longer used.** The scoring pipeline runs
 fully local via DuckDB; Modal containers write plans to the Modal volume only.
@@ -597,7 +597,7 @@ pip install modal && modal setup   # opens browser for auth
 
 modal secret create fdga-chain-secrets MAPBOX_TOKEN="pk.eyJ1..."
 
-cd ~/codebox/fgdp/fdga-chain
+cd ~/codebox/fgdp/gerrychain
 uv run python scripts/upload_to_modal.py   # upload graphs + data to volume
 modal deploy modal_app.py
 ```
@@ -614,7 +614,7 @@ Required when:
 - Population column changes
 
 ```bash
-cd ~/codebox/fgdp/fdga-chain
+cd ~/codebox/fgdp/gerrychain
 uv run python scripts/build_graph.py      # rebuilds all three chambers
 
 # Then upload the new graphs to Modal

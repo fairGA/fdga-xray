@@ -19,5 +19,5 @@ uv run --project fdp python fdp/scripts/build_fdga_cdm.py
 # bundle -> public/data/story.json (fgdp root)
 uv run --project fdp python scripts/export_story_data.py
 # publish to the app
-cp public/data/story.json fair-districts-xray/public/data/story.json
+cp public/data/story.json xray/public/data/story.json
 ```

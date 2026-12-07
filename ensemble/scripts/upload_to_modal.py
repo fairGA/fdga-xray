@@ -4,7 +4,7 @@ upload_to_modal.py — Upload data files to the Modal persistent volume.
 Uploads only what the API needs to serve requests (~65 MB total).
 Does NOT upload the 3 GB GerryChain input shapefiles (ga_pl2020_*).
 
-Run from the fdga-chain repo root:
+Run from the gerrychain repo root:
     python scripts/upload_to_modal.py
 
 Re-run any time you generate new ensemble results locally:
