@@ -24,7 +24,9 @@ Usage
 
 from __future__ import annotations
 
+import csv
 import json
+import re
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
@@ -390,6 +392,161 @@ def register_clean_tables(con):
             f"UNION ALL BY NAME SELECT * FROM _rebuilt_{name}"
         )
     print(f"  rebuilt cycles {bad_years} without tally rows ({', '.join(NON_CANDIDATE_NAMES[:2])}, ...)")
+
+
+# Statewide offices whose runoff, when there is one, replaces the November result.
+_RUNOFF_OFFICES = {
+    "President": ("president", False),
+    "Governor": ("governor", False),
+    "U.S. Senate": ("us_senate", False),
+    "U.S. Senate (Special)": ("us_senate", True),
+}
+_RUNOFF_PARTY = {"Democrat": "d", "Democratic": "d", "Republican": "r"}
+# Column codes in the VTD runoff tables, used for years OpenElections lacks.
+_VTD_RUNOFF_COLUMN = re.compile(r"^R(\d{2})(USS|GOV|PRE)([DR])([A-Z]{3})$")
+_VTD_RUNOFF_OFFICE = {"USS": "us_senate", "GOV": "governor", "PRE": "president"}
+_VTD_RUNOFF_NAMES = {
+    "OSS": "Jon Ossoff", "PER": "David A. Perdue", "WAR": "Raphael Warnock",
+    "LOE": "Kelly Loeffler", "WAL": "Herschel Walker",
+}
+# Columns that belong to a special-election seat on a two-seat ballot.
+_VTD_RUNOFF_SPECIAL = {("21", "WAR"), ("21", "LOE")}
+
+
+def _runoff_cycle(date: str) -> int:
+    """Return the cycle a runoff decides: a January runoff closes the prior year."""
+    return int(date[:4]) - 1 if date[4:6] == "01" else int(date[:4])
+
+
+def _openelections_runoffs() -> dict[tuple, dict]:
+    """Read statewide runoffs from the OpenElections county or precinct files.
+
+    Returns:
+        ``{(cycle, office, special): race}`` where ``race`` holds ``date``,
+        ``names`` (party key to candidate) and ``counties`` (upper-case county
+        name to ``{"d": votes, "r": votes}``).
+    """
+    races: dict[tuple, dict] = {}
+    base = ROOT / "fdp" / "data" / "raw" / "openelections"
+    for path in sorted(base.glob("*/*/*__ga__*runoff*.csv")):
+        if any(word in path.name for word in ("special", "primary", "county")):
+            continue
+        date = path.name[:8]
+        with path.open(newline="", encoding="utf-8-sig") as handle:
+            for row in csv.DictReader(handle):
+                office = _RUNOFF_OFFICES.get((row.get("office") or "").strip())
+                party = _RUNOFF_PARTY.get((row.get("party") or "").strip())
+                if not office or not party:
+                    continue
+                parts = ("votes",) if row.get("votes") else (
+                    "election_day_votes", "advanced_votes",
+                    "absentee_by_mail_votes", "provisional_votes",
+                )
+                votes = sum(int(float(row.get(c) or 0)) for c in parts)
+                race = races.setdefault(
+                    (_runoff_cycle(date), *office),
+                    {"date": f"{date[:4]}-{date[4:6]}-{date[6:]}", "names": {}, "counties": {}},
+                )
+                race["names"][party] = row["candidate"].strip()
+                county = race["counties"].setdefault(row["county"].strip().upper(), {"d": 0, "r": 0})
+                county[party] += votes
+    return races
+
+
+def _vtd_runoffs() -> dict[tuple, dict]:
+    """Read statewide runoffs from the platform's VTD runoff tables.
+
+    Returns:
+        The same shape as :func:`_openelections_runoffs`.
+    """
+    reference = json.loads((REPO / "boundaries" / "reference" / "county.geojson").read_text())
+    county_names = {
+        str(ft["properties"]["COUNTYFP20"]).zfill(3): ft["properties"]["COUNTY"].upper()
+        for ft in reference["features"]
+    }
+    races: dict[tuple, dict] = {}
+    for path in sorted((REPO / "vtd").glob("vtd_elections_*_runoff.parquet")):
+        columns = [r[0] for r in duckdb.execute(f"DESCRIBE SELECT * FROM '{path}'").fetchall()]
+        for column in columns:
+            match = _VTD_RUNOFF_COLUMN.match(column)
+            if not match:
+                continue
+            year, office, party, code = match.groups()
+            # Georgia holds a general-election runoff in an odd year only in
+            # January, where it closes the preceding even-year cycle.
+            cycle = 2000 + int(year) - int(year) % 2
+            race = races.setdefault(
+                (cycle, _VTD_RUNOFF_OFFICE[office], (year, code) in _VTD_RUNOFF_SPECIAL),
+                {"date": None, "names": {}, "counties": {}},
+            )
+            key = party.lower()
+            if key in race["names"]:
+                continue
+            race["names"][key] = _VTD_RUNOFF_NAMES.get(code, code.title())
+            query = f"SELECT substr(GEOID20, 3, 3), sum({column}) FROM '{path}' GROUP BY 1"
+            for fips, votes in duckdb.execute(query).fetchall():
+                county = race["counties"].setdefault(county_names[fips], {"d": 0, "r": 0})
+                county[key] = int(round(votes or 0))
+    return races
+
+
+def apply_runoffs(statewide: list[dict], county_votes: dict) -> None:
+    """Replace November results with runoff results wherever a runoff was held.
+
+    Runs on every export, so a new runoff file is picked up without code
+    changes. Statewide rows keep their ``type`` and gain ``runoff: True``;
+    county totals for the regular race are replaced the same way.
+
+    Args:
+        statewide: bundle ``statewide`` rows, edited in place.
+        county_votes: bundle ``county_votes``, edited in place.
+    """
+    # Precinct tables match certified totals; OpenElections fills the years they
+    # lack (its January 2021 file is about 15,000 votes short).
+    from_files = _openelections_runoffs()
+    from_vtd = _vtd_runoffs()
+    for key, race in from_vtd.items():
+        race["date"] = from_files.get(key, {}).get("date")
+    races = {**from_files, **from_vtd}
+    for (year, office, special), race in sorted(races.items()):
+        d = sum(c["d"] for c in race["counties"].values())
+        r = sum(c["r"] for c in race["counties"].values())
+        if not d or not r:
+            continue
+        total = d + r
+        kind = "special" if special else "general"
+        winner = "d" if d > r else "r"
+        statewide[:] = [
+            row for row in statewide
+            if not (row["year"] == year and row["office"] == office and row["type"] == kind)
+        ]
+        statewide.append({
+            "year": year,
+            "date": race["date"],
+            "type": kind,
+            "runoff": True,
+            "office": office,
+            "winnerParty": winner.upper(),
+            "winnerName": race["names"][winner],
+            "winnerShare": f(max(d, r) / total),
+            "total": total,
+            "r": r,
+            "d": d,
+            "other": 0,
+            "pctR": f(r / total),
+            "pctD": f(d / total),
+        })
+        if not special:
+            county_votes.setdefault(office, {})[str(year)] = {
+                name: {
+                    "d": c["d"], "r": c["r"], "other": 0, "total": c["d"] + c["r"],
+                    "pctD": f(c["d"] / (c["d"] + c["r"])),
+                }
+                for name, c in sorted(race["counties"].items())
+                if c["d"] + c["r"]
+            }
+        print(f"  runoff applied: {year} {office}{' (special)' if special else ''} D {d:,} R {r:,}")
+    statewide.sort(key=lambda row: (row["year"], row["office"], row["type"]))
 
 
 def load_statewide(con):
@@ -1521,6 +1678,7 @@ def main() -> None:
         "counties": load_counties(),
         "precincts": load_precincts(),
     }
+    apply_runoffs(bundle["statewide"], bundle["county_votes"])
     path = OUT / "story.json"
     path.write_text(json.dumps(bundle, separators=(",", ":")))
     print(f"wrote {path} ({path.stat().st_size / 1024:.0f} KB)")

@@ -336,13 +336,13 @@ export default function CountyGrid({ countyVotes, electionKey, year, chamberLabe
                     x={cx + cellW / 2}
                     y={cy + 18}
                     textAnchor="middle"
-                    fontSize={nameSize(r.name)}
+                    style={{ fontSize: `calc(${nameSize(r.name)}px * var(--type-scale, 1))` }}
                     fontWeight="600"
                     fill="#3a3550"
                   >
                     {r.name}
                   </text>
-                  <text x={cx + cellW / 2} y={cy + 34} textAnchor="middle" fontSize="11" fontWeight="700" fill={value}>
+                  <text x={cx + cellW / 2} y={cy + 34} textAnchor="middle" style={{ fontSize: 'calc(11px * var(--type-scale, 1))' }} fontWeight="700" fill={value}>
                     {shiftText(r.shift)}
                   </text>
                 </g>

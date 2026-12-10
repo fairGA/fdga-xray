@@ -9,9 +9,9 @@ const CLOSE_MARGIN = 0.07;
 const isIncumbent = (name) => /\(I\)/.test(name || '');
 
 const KINDS = [
-  { key: 'uncontested', label: 'Uncontested races', color: '#b9b3cc' },
-  { key: 'safe', label: 'Contested, not competitive', color: '#8b6fc4' },
-  { key: 'close', label: 'Competitive (margin 7 pts or less)', color: '#3d1f73' },
+  { key: 'uncontested', label: 'Uncontested (one candidate)', color: '#b9b3cc' },
+  { key: 'safe', label: 'Contested (margin over 7 pts)', color: '#8b6fc4' },
+  { key: 'close', label: 'Close / competitive (margin 7 pts or less)', color: '#3d1f73' },
 ];
 
 function bucket(c) {
@@ -76,19 +76,19 @@ export default function BallotChoice({ contests, statewide, year, code }) {
 
   // ---- assembly chart layout
   const W = 1160;
-  const H = 360;
-  const M = { top: 28, right: 20, bottom: 46, left: 56 };
+  const H = 510;
+  const M = { top: 32, right: 20, bottom: 82, left: 92 };
   const pw = W - M.left - M.right;
   const ph = H - M.top - M.bottom;
   const slot = pw / assembly.length;
-  const bw = Math.min(22, slot * 0.34);
+  const bw = Math.min(56, slot * 0.7);
   const maxV = Math.max(...assembly.map((a) => a.total));
   const ay = (v) => M.top + ph - (v / maxV) * ph;
 
   // ---- votes chart layout
   const VW = 1160;
-  const VH = 380;
-  const VM = { top: 28, right: 20, bottom: 46, left: 70 };
+  const VH = 480;
+  const VM = { top: 32, right: 20, bottom: 52, left: 110 };
   const vpw = VW - VM.left - VM.right;
   const vph = VH - VM.top - VM.bottom;
   const vmax = Math.max(1, ...votes.map((v) => v.total));
@@ -101,56 +101,75 @@ export default function BallotChoice({ contests, statewide, year, code }) {
       id="ballot-choice"
       code={code}
       kicker={`General Assembly · ${sel.year}`}
-      title={`General Assembly ${sel.year}: uncontested, contested and competitive races`}
-      lede={`${sel.uncontested} of ${sel.total} General Assembly seats were uncontested in ${sel.year}; ${sel.close} were competitive. ${legisTotal ? `${fmtPct(legisShare('uncontested'), 0)} of the votes cast for the legislature in ${year} went to races with one candidate, and ${fmtPct(legisShare('close'), 0)} to competitive races. ` : ''}${dropoff != null && dropoff > 0 ? `${fmtCompact(dropoff)} fewer votes were cast for State House than for ${top.race} (${fmtPct(dropoff / top.total, 0)}).` : ''}${sel.incWon != null ? ` Incumbents won ${sel.incWon} seats; ${sel.newMembers} winners were not incumbents.` : ''}`}
-      footer="House and Senate combined; 2002 House used multi-member districts. Competitive = margin of 7 points or less. Incumbent counts come from the '(I)' tag on winners in the 2026 SOS file, which earlier years do not carry, and cannot count incumbents who lost. Statewide races are classed by their statewide margin."
+      title={`General Assembly ${sel.year}: uncontested, contested and close races`}
+      lede={`${sel.uncontested} of ${sel.total} General Assembly seats were uncontested in ${sel.year}, ${sel.contested - sel.close} contested and ${sel.close} close (competitive). ${legisTotal ? `${fmtPct(legisShare('uncontested'), 0)} of the votes cast for the legislature in ${year} went to races with one candidate, and ${fmtPct(legisShare('close'), 0)} to close races. ` : ''}${dropoff != null && dropoff > 0 ? `${fmtCompact(dropoff)} fewer votes were cast for State House than for ${top.race} (${fmtPct(dropoff / top.total, 0)}).` : ''}${sel.incWon != null ? ` Incumbents won ${sel.incWon} seats; ${sel.newMembers} winners were not incumbents.` : ''}`}
+      footer="House and Senate combined; 2002 House used multi-member districts. Three race types: uncontested (one candidate), contested (two or more candidates, margin over 7 points) and close or competitive (margin of 7 points or less). Incumbent counts come from the '(I)' tag on winners in the 2026 SOS file, which earlier years do not carry, and cannot count incumbents who lost. Statewide races are classed by their statewide margin."
     >
       <figure className="chart">
         <FigureTools
           name="general-assembly-contested-competitive"
-          title="Georgia General Assembly: contested and competitive races, every cycle"
-          subtitle="House + Senate seats; competitive = margin 7 points or less"
+          title="Georgia General Assembly: uncontested, contested and close races, every cycle"
+          subtitle="House + Senate seats; close (competitive) = margin 7 points or less"
           data={() =>
             assembly.map((a) => ({
               year: a.year,
               seats: a.total,
-              contested: a.contested,
-              competitive: a.close,
               uncontested: a.uncontested,
-              contested_share: share(a.contested / a.total),
-              competitive_share: share(a.close / a.total),
+              contested_not_close: a.contested - a.close,
+              close_competitive: a.close,
+              uncontested_share: share(a.uncontested / a.total),
+              contested_not_close_share: share((a.contested - a.close) / a.total),
+              close_competitive_share: share(a.close / a.total),
               incumbents_won: a.incWon,
               non_incumbent_winners: a.newMembers,
             }))
           }
         />
-        <figcaption>Contested races (light) and competitive races (dark) out of all House and Senate seats</figcaption>
+        <figcaption>Every House and Senate seat, by race type</figcaption>
         <div className="chart-scroll">
-          <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="General Assembly contested and competitive race counts by cycle">
+          <svg className="slide-type" viewBox={`0 0 ${W} ${H}`} role="img" aria-label="General Assembly contested and competitive race counts by cycle">
             {[0, 0.25, 0.5, 0.75, 1].map((t) => (
               <g key={t}>
                 <line x1={M.left} x2={W - M.right} y1={ay(t * maxV)} y2={ay(t * maxV)} className="gridline" />
                 <text x={M.left - 8} y={ay(t * maxV) + 4} textAnchor="end" className="axis-label">{Math.round(t * maxV)}</text>
               </g>
             ))}
+            <text transform={`translate(24 ${M.top + ph / 2}) rotate(-90)`} textAnchor="middle" className="axis-title">Seats</text>
+            <text x={M.left - 8} y={H - 16} textAnchor="end" className="axis-label">close</text>
             {assembly.map((a, i) => {
               const x = M.left + slot * i + slot / 2;
               return (
-                <g key={a.year} opacity={a.year === sel.year ? 1 : 0.75}>
-                  <title>{`${a.year}: ${a.contested} contested, ${a.close} competitive, of ${a.total}`}</title>
-                  <rect x={x - bw - 1} y={ay(a.contested)} width={bw} height={ay(0) - ay(a.contested)} fill="#e2b33c" />
-                  <rect x={x + 1} y={ay(a.close)} width={bw} height={ay(0) - ay(a.close)} fill="#5c9a3a" />
-                  <text x={x - bw / 2 - 1} y={ay(a.contested) - 4} textAnchor="middle" className="bar-value">{a.contested}</text>
-                  <text x={x + bw / 2 + 1} y={ay(a.close) - 4} textAnchor="middle" className="bar-value">{a.close}</text>
-                  <text x={x} y={H - 22} textAnchor="middle" className={`axis-label ${a.year === sel.year ? 'is-current' : ''}`}>{a.year}</text>
+                <g key={a.year} opacity={a.year === sel.year ? 1 : 0.8}>
+                  <title>{`${a.year}: ${a.uncontested} uncontested, ${a.contested - a.close} contested, ${a.close} close, of ${a.total}`}</title>
+                  {(() => {
+                    const counts = { uncontested: a.uncontested, safe: a.contested - a.close, close: a.close };
+                    let acc = 0;
+                    return [...KINDS].reverse().map((k) => {
+                      const v = counts[k.key];
+                      const y0 = ay(acc);
+                      acc += v;
+                      const h = y0 - ay(acc);
+                      return (
+                        <g key={k.key}>
+                          <rect x={x - bw / 2} y={ay(acc)} width={bw} height={h} fill={k.color} />
+                          {k.key !== 'close' && h >= 24 && (
+                            <text x={x} y={ay(acc) + h / 2 + 6} textAnchor="middle" className="bar-value" style={{ fill: k.key === 'uncontested' ? '#1c1a2b' : '#ffffff' }}>{v}</text>
+                          )}
+                        </g>
+                      );
+                    });
+                  })()}
+                  <text x={x} y={H - 48} textAnchor="middle" className={`axis-label ${a.year === sel.year ? 'is-current' : ''}`}>{a.year}</text>
+                  <text x={x} y={H - 16} textAnchor="middle" className="bar-value" style={{ fill: KINDS[2].color }}>{a.close}</text>
                 </g>
               );
             })}
           </svg>
         </div>
-        <div className="legend">
-          <span className="legend-item"><i style={{ background: '#e2b33c' }} /> Contested (2+ candidates in November)</span>
-          <span className="legend-item"><i style={{ background: '#5c9a3a' }} /> Competitive (margin 7 pts or less)</span>
+        <div className="legend is-blocks">
+          {KINDS.map((k) => (
+            <span key={k.key} className="legend-item"><i style={{ background: k.color }} /> {k.label}</span>
+          ))}
         </div>
       </figure>
 
@@ -158,7 +177,7 @@ export default function BallotChoice({ contests, statewide, year, code }) {
         <figure className="chart">
           <FigureTools
             name={`votes-by-race-type-${year}`}
-            title={`Votes cast in ${year}, by office and how competitive the race was`}
+            title={`Votes cast in ${year}, by office and race type`}
             subtitle="Total votes cast; legislative and congressional votes split by race type"
             data={() =>
               votes.map((v) => ({
@@ -174,21 +193,22 @@ export default function BallotChoice({ contests, statewide, year, code }) {
               }))
             }
           />
-          <figcaption>Each bar is one office; the shading shows how many of its votes went to uncontested, non-competitive and competitive races</figcaption>
+          <figcaption>Each bar is one office; the shading shows how many of its votes went to uncontested, contested and close races</figcaption>
           <div className="chart-scroll">
-            <svg viewBox={`0 0 ${VW} ${VH}`} role="img" aria-label={`Votes cast by office in ${year}, split by race competitiveness`}>
+            <svg className="slide-type" viewBox={`0 0 ${VW} ${VH}`} role="img" aria-label={`Votes cast by office in ${year}, split by race competitiveness`}>
               {[0, 0.25, 0.5, 0.75, 1].map((t) => (
                 <g key={t}>
                   <line x1={VM.left} x2={VW - VM.right} y1={vy(t * vmax)} y2={vy(t * vmax)} className="gridline" />
                   <text x={VM.left - 8} y={vy(t * vmax) + 4} textAnchor="end" className="axis-label">{fmtCompact(t * vmax)}</text>
                 </g>
               ))}
+              <text transform={`translate(24 ${VM.top + vph / 2}) rotate(-90)`} textAnchor="middle" className="axis-title">Votes cast</text>
               {votes.map((v, i) => {
                 const x = VM.left + vslot * i + (vslot - vbw) / 2;
                 let acc = 0;
                 return (
                   <g key={v.race}>
-                    <title>{`${v.race}: ${fmtInt(v.total)} votes · ${fmtInt(v.uncontested)} uncontested · ${fmtInt(v.safe)} not competitive · ${fmtInt(v.close)} competitive`}</title>
+                    <title>{`${v.race}: ${fmtInt(v.total)} votes · ${fmtInt(v.uncontested)} uncontested · ${fmtInt(v.safe)} contested · ${fmtInt(v.close)} close`}</title>
                     {KINDS.map((k) => {
                       const val = v[k.key];
                       const y0 = vy(acc);
@@ -202,7 +222,7 @@ export default function BallotChoice({ contests, statewide, year, code }) {
               })}
             </svg>
           </div>
-          <div className="legend">
+          <div className="legend is-blocks">
             {KINDS.map((k) => (
               <span key={k.key} className="legend-item"><i style={{ background: k.color }} /> {k.label}</span>
             ))}

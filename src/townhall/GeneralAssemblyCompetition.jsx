@@ -41,8 +41,8 @@ export default function GeneralAssemblyCompetition({ contests }) {
   const cur = rows.find((r) => r.year === TH_YEAR) || rows[rows.length - 1];
 
   const W = 1160;
-  const H = 360;
-  const M = { top: 30, right: 20, bottom: 40, left: 50 };
+  const H = 460;
+  const M = { top: 30, right: 20, bottom: 48, left: 92 };
   const pw = W - M.left - M.right;
   const ph = H - M.top - M.bottom;
   const max = Math.max(...rows.map((r) => r.total));
@@ -76,13 +76,14 @@ export default function GeneralAssemblyCompetition({ contests }) {
             }))
           }
         />
-        <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Contested and competitive General Assembly races by cycle">
+        <svg className="slide-type" viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Contested and competitive General Assembly races by cycle">
           {[0, 0.25, 0.5, 0.75, 1].map((t) => (
             <g key={t}>
               <line x1={M.left} x2={W - M.right} y1={y(t * max)} y2={y(t * max)} className="gridline" />
               <text x={M.left - 8} y={y(t * max) + 4} textAnchor="end" className="axis-label">{Math.round(t * max)}</text>
             </g>
           ))}
+          <text transform={`translate(24 ${M.top + ph / 2}) rotate(-90)`} textAnchor="middle" className="axis-title">Races</text>
           {rows.map((r, i) => {
             const cx = M.left + slot * i + slot / 2;
             const bars = [

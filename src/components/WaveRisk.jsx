@@ -107,8 +107,8 @@ function DistrictGrid({ rows, dc, year, chamber, chamberLabel }) {
               <g key={r.district} onMouseEnter={() => setHover(r)} onMouseLeave={() => setHover(null)}>
                 <title>{`${dc} ${r.district} · ${r.winnerName} (${r.winnerParty})\n${year}: ${r.uncontested ? 'unopposed (est.) ' : ''}${fmtPct(r.est)} D\nSwing reversed: ${fmtPct(r.mirror)} D → ${r.mirrorParty}${flip ? ' (changes hands)' : ''}`}</title>
                 <rect x={x} y={y} width={cw} height={CH} rx="6" fill={marginFill(v)} stroke={flip ? '#1c1a2b' : 'none'} strokeWidth={flip ? 2.4 : 0} />
-                <text x={x + cw / 2} y={y + CH / 2 - 3} textAnchor="middle" fontSize="10" fontWeight="600" fill="#1c1a2b">{dc} {r.district}</text>
-                <text x={x + cw / 2} y={y + CH / 2 + 11} textAnchor="middle" fontSize="10" fontWeight="700" fill={ink}>{marginText(v)}</text>
+                <text x={x + cw / 2} y={y + CH / 2 - 3} textAnchor="middle" style={{ fontSize: 'calc(10px * var(--type-scale, 1))' }} fontWeight="600" fill="#1c1a2b">{dc} {r.district}</text>
+                <text x={x + cw / 2} y={y + CH / 2 + 11} textAnchor="middle" style={{ fontSize: 'calc(10px * var(--type-scale, 1))' }} fontWeight="700" fill={ink}>{marginText(v)}</text>
               </g>
             );
           })}
@@ -296,16 +296,21 @@ export default function WaveRisk({ plans, contestsByYear, statewide, swingBench,
       lede={`Statewide, ${year} ${Math.abs(m.swing) < 0.001 ? 'did not move' : `moved ${pts(m.swing)} ${swingDir}`} compared with the 2018-24 average (two-party: D ${fmtPct(m.base)} → ${fmtPct(m.now)}, R ${fmtPct(1 - m.base)} → ${fmtPct(1 - m.now)}). Actual ${year} seats: ${m.seatsD} D · ${m.n - m.seatsD} R. With each district's swing reversed on the same lines: ${m.mirrorD} D · ${m.n - m.mirrorD} R (${m.lostUnderMirror.length} seats change party${winner ? `; ${partyName(winner)} ${mirrorWinnerSeats * 2 > m.n ? 'retain' : 'do not retain'} the majority` : ''}).`}
       footer={`Mirror swing: a contested district's ${year} result moved by its own swing from its 2018-24 lean, in the opposite direction (mirror = 2 × lean − result). Uncontested districts, which have no ${year} result, use the statewide swing. Statewide swing = average two-party share of ${year}'s statewide races minus the 2018-24 average. Neutral maps: ${insurance?.draws?.toLocaleString() || 'the'} ReCom draws scored on the same composite and shifted uniformly; both maps are aligned on the average district's two-party share. Estimates, not forecasts: candidates, turnout and incumbency would also change.`}
     >
-      <figure className="chart">
+      <div className="chart">
         <FigureTools
           name={`mirror-swing-${chamber}-${year}`}
           title={`${chamberLabel}: the ${year} result and the same swing reversed`}
           subtitle="Each dot is a seat; left = actual result, right = each district's swing reversed, same lines"
           data={tableRows}
+          image={false}
+          inline
+          label="Data for both charts:"
         />
         <div className="seat-mix-row">
           <Hemicycle
             title={`${year}: actual result`}
+            fileName={`mirror-swing-${chamber}-${year}-actual`}
+            caption={`${chamberLabel} ${year}`}
             groups={[
               { label: 'D', count: m.seatsD, color: PARTY.D },
               { label: 'R', count: m.n - m.seatsD, color: PARTY.R },
@@ -313,6 +318,8 @@ export default function WaveRisk({ plans, contestsByYear, statewide, swingBench,
           />
           <Hemicycle
             title="Swing reversed"
+            fileName={`mirror-swing-${chamber}-${year}-reversed`}
+            caption={`${chamberLabel} ${year}`}
             groups={[
               { label: 'D', count: m.mirrorD, color: PARTY.D },
               { label: 'R', count: m.n - m.mirrorD, color: PARTY.R },
@@ -334,7 +341,7 @@ export default function WaveRisk({ plans, contestsByYear, statewide, swingBench,
             </ul>
           </details>
         )}
-      </figure>
+      </div>
 
       <DistrictGrid rows={m.rows} dc={dc} year={year} chamber={chamber} chamberLabel={chamberLabel} />
 

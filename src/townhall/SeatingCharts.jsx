@@ -68,6 +68,9 @@ export default function SeatingCharts({ plans, contests, ensembles }) {
       <FigureTools
         name={`seating-charts-${TH_YEAR}`}
         title={`Seating charts: design, ${TH_YEAR} result, ensemble`}
+        image={false}
+        inline
+        label="Data for all charts:"
         data={() =>
           chambers.flatMap((c) => [
             { chamber: c.info.short, view: 'Map design (projected lean)', safe_r: c.design.safeR, competitive_r: c.design.compR, competitive: null, competitive_d: c.design.compD, safe_d: c.design.safeD },
@@ -77,13 +80,15 @@ export default function SeatingCharts({ plans, contests, ensembles }) {
         }
       />
       {chambers.map((c) => (
-        <figure key={c.key} className="chart">
+        <div key={c.key} className="chart">
           <figcaption>
             Slide {c.slide}: {c.info.label} ({c.n} seats)
           </figcaption>
           <div className="seat-mix-row">
             <Hemicycle
               title="Map design (projected lean)"
+              fileName={`seating-${c.key}-${TH_YEAR}-design`}
+              caption={c.info.label}
               groups={[
                 { label: 'safe R', count: c.design.safeR, color: COLORS.safeR },
                 { label: 'competitive, R side', count: c.design.compR, color: COLORS.compR },
@@ -94,6 +99,8 @@ export default function SeatingCharts({ plans, contests, ensembles }) {
             {c.result && (
               <Hemicycle
                 title={`${TH_YEAR} result`}
+                fileName={`seating-${c.key}-${TH_YEAR}-result`}
+                caption={c.info.label}
                 groups={[
                   { label: 'R, won by more than 7', count: c.result.safeR, color: COLORS.safeR },
                   { label: 'R, won by 7 or less', count: c.result.compR, color: COLORS.compR },
@@ -105,6 +112,8 @@ export default function SeatingCharts({ plans, contests, ensembles }) {
             {c.neutral && (
               <Hemicycle
                 title="Neutral-ensemble median (slide 29)"
+                fileName={`seating-${c.key}-${TH_YEAR}-neutral`}
+                caption={c.info.label}
                 groups={[
                   { label: 'safe R', count: c.neutral.safeR, color: COLORS.safeR },
                   { label: 'competitive', count: c.neutral.comp, color: COLORS.comp },
@@ -114,7 +123,7 @@ export default function SeatingCharts({ plans, contests, ensembles }) {
               />
             )}
           </div>
-        </figure>
+        </div>
       ))}
     </Section>
   );

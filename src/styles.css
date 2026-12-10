@@ -1,3 +1,8 @@
+:root {
+  /* Set by the text-size control; every font size multiplies it. */
+  --type-scale: 1.15;
+}
+
 /* ==========================================================================
    FDGA X-Ray — visual system
    Canvas and card treatment follow requirements/visualstyle.png
@@ -39,7 +44,7 @@ body {
   background: var(--canvas);
   color: var(--ink);
   font-family: var(--font);
-  font-size: 15px;
+  font-size: calc(15px * var(--type-scale));
   line-height: 1.55;
   -webkit-font-smoothing: antialiased;
 }
@@ -125,13 +130,13 @@ code {
 }
 
 .brand-name {
-  font-size: 19px;
+  font-size: calc(19px * var(--type-scale));
   font-weight: 800;
   letter-spacing: -0.01em;
 }
 
 .brand-sub {
-  font-size: 12px;
+  font-size: calc(12px * var(--type-scale));
   color: var(--ink-muted);
   letter-spacing: 0.02em;
 }
@@ -163,7 +168,7 @@ code {
   background: transparent;
   padding: 7px 14px;
   border-radius: 999px;
-  font-size: 12.5px;
+  font-size: calc(12.5px * var(--type-scale));
   font-weight: 600;
   color: var(--ink-soft);
   white-space: nowrap;
@@ -180,7 +185,7 @@ code {
   border: 1px solid var(--line-strong);
   background: transparent;
   padding: 8px 14px;
-  font-size: 12.5px;
+  font-size: calc(12.5px * var(--type-scale));
   font-weight: 600;
   color: var(--ink-soft);
 }
@@ -213,7 +218,7 @@ code {
   display: flex;
   flex-direction: column;
   gap: 4px;
-  font-size: 11px;
+  font-size: calc(11px * var(--type-scale));
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -226,7 +231,7 @@ code {
   background: var(--card);
   border-radius: var(--radius-sm);
   padding: 8px 30px 8px 10px;
-  font-size: 13.5px;
+  font-size: calc(13.5px * var(--type-scale));
   font-weight: 500;
   letter-spacing: 0;
   text-transform: none;
@@ -259,7 +264,7 @@ a:focus-visible {
 
 .filter-note {
   margin: 0 0 2px;
-  font-size: 12px;
+  font-size: calc(12px * var(--type-scale));
   color: var(--ink-muted);
   max-width: 360px;
 }
@@ -270,7 +275,7 @@ a:focus-visible {
   background: var(--accent-soft);
   border-bottom: 1px solid var(--line);
   color: var(--ink-soft);
-  font-size: 12px;
+  font-size: calc(12px * var(--type-scale));
 }
 
 /* Per-chart export controls */
@@ -290,7 +295,7 @@ a:focus-visible {
   gap: 6px;
   flex-wrap: wrap;
   margin: 0 0 10px;
-  font-size: 11px;
+  font-size: calc(11px * var(--type-scale));
   font-weight: 600;
   letter-spacing: 0.04em;
   color: var(--ink-muted);
@@ -301,7 +306,7 @@ a:focus-visible {
   background: var(--card);
   border-radius: 999px;
   padding: 3px 11px;
-  font-size: 11px;
+  font-size: calc(11px * var(--type-scale));
   font-weight: 600;
   color: var(--ink-soft);
 }
@@ -328,7 +333,7 @@ a:focus-visible {
   background: rgba(255, 255, 255, 0.94);
   border-radius: 999px;
   padding: 3px 9px;
-  font-size: 10px;
+  font-size: calc(11px * var(--type-scale));
   font-weight: 700;
   letter-spacing: 0.05em;
   color: var(--ink-muted);
@@ -375,7 +380,7 @@ a:focus-visible {
   color: #ffffff;
   border-radius: 6px;
   padding: 3px 8px;
-  font-size: 10.5px;
+  font-size: calc(11px * var(--type-scale));
   font-weight: 600;
 }
 
@@ -402,7 +407,7 @@ a:focus-visible {
 .spine a {
   flex: 0 0 auto;
   text-decoration: none;
-  font-size: 12px;
+  font-size: calc(12px * var(--type-scale));
   font-weight: 600;
   color: var(--ink-muted);
   border: 1px solid transparent;
@@ -473,7 +478,7 @@ a:focus-visible {
 
 .step {
   font-family: var(--mono);
-  font-size: 12px;
+  font-size: calc(12px * var(--type-scale));
   font-weight: 700;
   color: var(--accent);
   background: var(--accent-soft);
@@ -485,7 +490,7 @@ a:focus-visible {
 
 .kicker {
   margin: 0 0 6px;
-  font-size: 11px;
+  font-size: calc(11px * var(--type-scale));
   font-weight: 700;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -505,11 +510,11 @@ a:focus-visible {
   margin: 0;
   color: var(--ink-soft);
   max-width: 74ch;
-  font-size: 14.5px;
+  font-size: calc(14.5px * var(--type-scale));
 }
 
 .lede.small {
-  font-size: 13.5px;
+  font-size: calc(13.5px * var(--type-scale));
 }
 
 .story-body {
@@ -550,24 +555,24 @@ a:focus-visible {
   padding-top: 14px;
   border-top: 1px solid var(--line);
   color: var(--ink-muted);
-  font-size: 11.5px;
+  font-size: calc(11.5px * var(--type-scale));
 }
 
 .empty {
   color: var(--ink-muted);
-  font-size: 13px;
+  font-size: calc(13px * var(--type-scale));
 }
 
 .micro-note {
   color: var(--ink-muted);
-  font-size: 11.5px;
+  font-size: calc(11.5px * var(--type-scale));
   margin: 8px 0 0;
 }
 
 /* Benchmark: percentile strip, grade chips, scorecard quote. */
 
 .bench-label {
-  font-size: 10.5px;
+  font-size: calc(11px * var(--type-scale));
   font-weight: 600;
   fill: var(--ink-soft);
 }
@@ -578,7 +583,7 @@ a:focus-visible {
 }
 
 .bench-value {
-  font-size: 9.5px;
+  font-size: calc(11px * var(--type-scale));
   fill: var(--ink-muted);
   font-variant-numeric: tabular-nums;
 }
@@ -586,17 +591,17 @@ a:focus-visible {
 .bench-value.is-strong {
   fill: var(--plum);
   font-weight: 700;
-  font-size: 10px;
+  font-size: calc(11px * var(--type-scale));
 }
 
 .grade-chip-text {
-  font-size: 9.5px;
+  font-size: calc(11px * var(--type-scale));
   font-weight: 700;
   fill: #ffffff;
 }
 
 .kpi strong small {
-  font-size: 12px;
+  font-size: calc(12px * var(--type-scale));
   font-weight: 600;
   color: var(--ink-muted);
 }
@@ -607,7 +612,7 @@ a:focus-visible {
   border-left: 2px solid var(--accent);
   background: var(--accent-soft);
   border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
-  font-size: 12px;
+  font-size: calc(12px * var(--type-scale));
   line-height: 1.5;
   color: var(--ink-soft);
 }
@@ -627,7 +632,7 @@ a:focus-visible {
   gap: 10px;
   padding: 5px 0;
   border-bottom: 1px solid var(--line);
-  font-size: 11.5px;
+  font-size: calc(11.5px * var(--type-scale));
   color: var(--ink-soft);
 }
 
@@ -644,7 +649,7 @@ a:focus-visible {
   align-items: center;
   justify-content: center;
   color: #ffffff;
-  font-size: 10px;
+  font-size: calc(11px * var(--type-scale));
   font-weight: 700;
 }
 
@@ -652,7 +657,7 @@ a:focus-visible {
 
 .aside-title {
   margin: 0 0 2px;
-  font-size: 10.5px;
+  font-size: calc(11px * var(--type-scale));
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -671,7 +676,7 @@ a:focus-visible {
   gap: 12px;
   padding: 7px 0;
   border-bottom: 1px solid var(--line);
-  font-size: 12.5px;
+  font-size: calc(12.5px * var(--type-scale));
 }
 
 .index-list > div:last-child {
@@ -705,14 +710,14 @@ a:focus-visible {
   width: 100%;
   min-width: 720px;
   border-collapse: collapse;
-  font-size: 12px;
+  font-size: calc(12px * var(--type-scale));
 }
 
 .metric-table caption {
   caption-side: top;
   text-align: left;
   padding-bottom: 9px;
-  font-size: 10.5px;
+  font-size: calc(11px * var(--type-scale));
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -729,7 +734,7 @@ a:focus-visible {
 }
 
 .metric-table thead th {
-  font-size: 10px;
+  font-size: calc(11px * var(--type-scale));
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -774,7 +779,7 @@ a:focus-visible {
 .metric-note {
   display: block;
   margin-top: 2px;
-  font-size: 11px;
+  font-size: calc(11px * var(--type-scale));
   font-weight: 400;
   line-height: 1.4;
   color: var(--ink-muted);
@@ -791,7 +796,7 @@ a:focus-visible {
 
 .law-note p {
   margin: 0 0 10px;
-  font-size: 12.5px;
+  font-size: calc(12.5px * var(--type-scale));
   line-height: 1.55;
   color: var(--ink-soft);
 }
@@ -847,7 +852,7 @@ a:focus-visible {
 }
 
 .kpi-label {
-  font-size: 10.5px;
+  font-size: calc(11px * var(--type-scale));
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -855,13 +860,13 @@ a:focus-visible {
 }
 
 .kpi strong {
-  font-size: 23px;
+  font-size: calc(23px * var(--type-scale));
   letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
 }
 
 .kpi-sub {
-  font-size: 11.5px;
+  font-size: calc(11.5px * var(--type-scale));
   color: var(--ink-soft);
 }
 
@@ -873,7 +878,7 @@ a:focus-visible {
 }
 
 .chart figcaption {
-  font-size: 11.5px;
+  font-size: calc(11.5px * var(--type-scale));
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -929,7 +934,7 @@ a:focus-visible {
 }
 
 .axis-label {
-  font-size: 9.5px;
+  font-size: calc(11px * var(--type-scale));
   fill: var(--ink-muted);
   font-family: var(--font);
 }
@@ -940,7 +945,7 @@ a:focus-visible {
 }
 
 .bar-value {
-  font-size: 10px;
+  font-size: calc(11px * var(--type-scale));
   fill: var(--ink-soft);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
@@ -953,8 +958,13 @@ a:focus-visible {
   opacity: 0.55;
 }
 
+/* Town Hall charts are pasted into slides: type must read from the back row. */
+.chart svg.slide-type .axis-label { font-size: calc(18px * var(--type-scale)); }
+.chart svg.slide-type .bar-value { font-size: calc(17px * var(--type-scale)); }
+.chart svg.slide-type .axis-title { font-size: calc(19px * var(--type-scale)); font-weight: 700; fill: var(--ink); font-family: var(--font); }
+
 .year-flag {
-  font-size: 10px;
+  font-size: calc(11px * var(--type-scale));
   font-weight: 700;
   fill: var(--accent);
   letter-spacing: 0.04em;
@@ -970,7 +980,7 @@ a:focus-visible {
   gap: 16px;
   align-items: center;
   flex-wrap: wrap;
-  font-size: 11.5px;
+  font-size: calc(11.5px * var(--type-scale));
   color: var(--ink-soft);
   margin-top: 8px;
 }
@@ -993,6 +1003,13 @@ a:focus-visible {
   margin-left: auto;
 }
 
+/* Filled map areas are keyed by blocks, not line strokes. */
+.legend.is-blocks .legend-item i {
+  width: 14px;
+  height: 14px;
+  border-radius: 3px;
+}
+
 .chart-tooltip {
   position: absolute;
   right: 8px;
@@ -1001,7 +1018,7 @@ a:focus-visible {
   color: #fff;
   border-radius: var(--radius-sm);
   padding: 8px 11px;
-  font-size: 11.5px;
+  font-size: calc(11.5px * var(--type-scale));
   display: flex;
   gap: 8px;
   flex-wrap: wrap;
@@ -1011,7 +1028,7 @@ a:focus-visible {
 }
 
 .chart-tooltip strong {
-  font-size: 12px;
+  font-size: calc(12px * var(--type-scale));
 }
 
 /* --------------------------------------------------------------- split bars */
@@ -1031,7 +1048,7 @@ a:focus-visible {
 }
 
 .split-label {
-  font-size: 11.5px;
+  font-size: calc(11.5px * var(--type-scale));
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -1051,7 +1068,7 @@ a:focus-visible {
   align-items: center;
   justify-content: center;
   color: #fff;
-  font-size: 11px;
+  font-size: calc(11px * var(--type-scale));
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   transition: width 320ms ease;
@@ -1059,7 +1076,7 @@ a:focus-visible {
 
 .gap-callout {
   margin: 2px 0 0;
-  font-size: 13.5px;
+  font-size: calc(13.5px * var(--type-scale));
   color: var(--ink-soft);
   display: flex;
   gap: 10px;
@@ -1069,7 +1086,7 @@ a:focus-visible {
 
 .gap-callout strong {
   color: var(--ink);
-  font-size: 15px;
+  font-size: calc(15px * var(--type-scale));
 }
 
 .gap-callout.is-alert strong {
@@ -1082,7 +1099,7 @@ a:focus-visible {
 
 .gap-callout span {
   color: var(--ink-muted);
-  font-size: 12px;
+  font-size: calc(12px * var(--type-scale));
 }
 
 /* -------------------------------------------------------------------- maps */
@@ -1161,7 +1178,7 @@ a:focus-visible {
   color: #fff;
   border-radius: var(--radius-sm);
   padding: 8px 11px;
-  font-size: 11.5px;
+  font-size: calc(11.5px * var(--type-scale));
   display: flex;
   flex-direction: column;
   gap: 1px;
@@ -1172,20 +1189,20 @@ a:focus-visible {
 }
 
 .map-tooltip strong {
-  font-size: 12.5px;
+  font-size: calc(12.5px * var(--type-scale));
 }
 
 .map-tooltip em {
   font-style: normal;
   color: #bdb7cf;
-  font-size: 10.5px;
+  font-size: calc(11px * var(--type-scale));
 }
 
 .map-legend {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 10.5px;
+  font-size: calc(11px * var(--type-scale));
   color: var(--ink-muted);
   margin-top: 8px;
   justify-content: flex-end;
@@ -1210,11 +1227,11 @@ a:focus-visible {
   gap: 12px;
   align-items: center;
   flex-wrap: wrap;
-  font-size: 12px;
+  font-size: calc(12px * var(--type-scale));
 }
 
 .map-selected strong {
-  font-size: 13.5px;
+  font-size: calc(13.5px * var(--type-scale));
 }
 
 .map-selected .primary-button {
@@ -1225,7 +1242,7 @@ a:focus-visible {
 
 .aside-title {
   margin: 0 0 6px;
-  font-size: 11px;
+  font-size: calc(11px * var(--type-scale));
   letter-spacing: 0.09em;
   text-transform: uppercase;
   color: var(--ink-muted);
@@ -1256,7 +1273,7 @@ a:focus-visible {
   border: 0;
   background: transparent;
   padding: 4px 0;
-  font-size: 12.5px;
+  font-size: calc(12.5px * var(--type-scale));
   text-align: left;
   color: var(--ink-soft);
 }
@@ -1289,7 +1306,7 @@ a:focus-visible {
   text-align: right;
   font-weight: 600;
   color: var(--ink);
-  font-size: 12px;
+  font-size: calc(12px * var(--type-scale));
 }
 
 .closest-list li {
@@ -1297,7 +1314,7 @@ a:focus-visible {
   grid-template-columns: auto 1fr auto;
   gap: 8px;
   align-items: center;
-  font-size: 12px;
+  font-size: calc(12px * var(--type-scale));
   padding: 5px 0;
   border-bottom: 1px dashed var(--line);
 }
@@ -1309,7 +1326,7 @@ a:focus-visible {
 .closest-district {
   font-weight: 700;
   color: var(--ink);
-  font-size: 11.5px;
+  font-size: calc(11.5px * var(--type-scale));
 }
 
 .closest-winner {
@@ -1342,7 +1359,7 @@ a:focus-visible {
   gap: 6px;
   align-items: center;
   flex-wrap: wrap;
-  font-size: 12px;
+  font-size: calc(12px * var(--type-scale));
   color: var(--ink-muted);
   margin-bottom: 4px;
 }
@@ -1352,7 +1369,7 @@ a:focus-visible {
   background: transparent;
   color: var(--accent);
   padding: 0;
-  font-size: 12px;
+  font-size: calc(12px * var(--type-scale));
   font-weight: 600;
 }
 
@@ -1380,7 +1397,7 @@ a:focus-visible {
 }
 
 .mini-stats dt {
-  font-size: 10px;
+  font-size: calc(11px * var(--type-scale));
   letter-spacing: 0.07em;
   text-transform: uppercase;
   color: var(--ink-muted);
@@ -1389,7 +1406,7 @@ a:focus-visible {
 
 .mini-stats dd {
   margin: 1px 0 0;
-  font-size: 14px;
+  font-size: calc(14px * var(--type-scale));
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
@@ -1398,7 +1415,7 @@ a:focus-visible {
   font-style: normal;
   font-weight: 500;
   color: var(--ink-muted);
-  font-size: 11px;
+  font-size: calc(11px * var(--type-scale));
 }
 
 .precinct-figure svg {
@@ -1424,7 +1441,7 @@ a:focus-visible {
   border-bottom: 1px solid var(--line);
   background: transparent;
   padding: 6px 4px;
-  font-size: 12px;
+  font-size: calc(12px * var(--type-scale));
   color: var(--ink-soft);
   text-align: left;
 }
@@ -1481,14 +1498,14 @@ a:focus-visible {
 
 .precinct-card h3 {
   margin: 0 0 2px;
-  font-size: 19px;
+  font-size: calc(19px * var(--type-scale));
   letter-spacing: -0.01em;
 }
 
 .geoid {
   margin: 0 0 12px;
   font-family: var(--mono);
-  font-size: 10.5px;
+  font-size: calc(11px * var(--type-scale));
   color: var(--ink-muted);
 }
 
@@ -1505,7 +1522,7 @@ a:focus-visible {
   align-items: center;
   justify-content: center;
   color: #fff;
-  font-size: 11px;
+  font-size: calc(11px * var(--type-scale));
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   transition: width 260ms ease;
@@ -1528,13 +1545,13 @@ a:focus-visible {
 
 .notes-grid h3 {
   margin: 0 0 6px;
-  font-size: 13.5px;
+  font-size: calc(13.5px * var(--type-scale));
   letter-spacing: -0.01em;
 }
 
 .notes-grid p {
   margin: 0;
-  font-size: 12.5px;
+  font-size: calc(12.5px * var(--type-scale));
   color: var(--ink-soft);
 }
 
@@ -1553,7 +1570,7 @@ a:focus-visible {
 
 .state-screen h1 {
   margin: 6px 0 0;
-  font-size: 24px;
+  font-size: calc(24px * var(--type-scale));
   letter-spacing: -0.02em;
 }
 
@@ -1572,7 +1589,7 @@ a:focus-visible {
   gap: 10px;
   padding: 22px 20px 34px;
   color: var(--ink-muted);
-  font-size: 11.5px;
+  font-size: calc(11.5px * var(--type-scale));
   border-top: 1px solid var(--line);
 }
 
@@ -1595,7 +1612,7 @@ a:focus-visible {
 
 @media (max-width: 768px) {
   body {
-    font-size: 14px;
+    font-size: calc(14px * var(--type-scale));
   }
   .masthead {
     position: static;
@@ -1638,7 +1655,7 @@ a:focus-visible {
   }
   .segmented button {
     padding: 7px 10px;
-    font-size: 11.5px;
+    font-size: calc(11.5px * var(--type-scale));
   }
 }
 
@@ -1692,12 +1709,12 @@ a:focus-visible {
     border-bottom: 2px solid var(--ink);
     padding-bottom: 6px;
     margin: 0 0 14px;
-    font-size: 11px;
+    font-size: calc(11px * var(--type-scale));
     color: var(--ink-soft);
   }
 
   .print-summary strong {
-    font-size: 14px;
+    font-size: calc(14px * var(--type-scale));
     color: var(--ink);
   }
 
@@ -1758,7 +1775,7 @@ a:focus-visible {
   }
 
   .story-head h2 {
-    font-size: 20px;
+    font-size: calc(20px * var(--type-scale));
   }
 
   .chart svg {
@@ -1777,14 +1794,14 @@ a:focus-visible {
 
 /* Seating charts (C04) */
 .seat-mix-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 18px; }
-.seat-mix-panel h4 { margin: 0 0 4px; font-size: 15px; text-align: center; }
+.seat-mix-panel h4 { margin: 0 0 4px; font-size: calc(15px * var(--type-scale)); text-align: center; }
 .seat-mix-panel svg { width: 100%; height: auto; display: block; }
-.seat-mix-total { font-size: 28px; font-weight: 700; fill: #1c1a2b; }
-.seat-mix-legend { list-style: none; padding: 0; margin: 6px 0 0; display: flex; flex-wrap: wrap; gap: 6px 14px; justify-content: center; font-size: 13px; }
+.seat-mix-total { font-size: calc(28px * var(--type-scale)); font-weight: 700; fill: #1c1a2b; }
+.seat-mix-legend { list-style: none; padding: 0; margin: 6px 0 0; display: flex; flex-wrap: wrap; gap: 6px 14px; justify-content: center; font-size: calc(13px * var(--type-scale)); }
 .seat-mix-legend i { display: inline-block; width: 11px; height: 11px; border-radius: 50%; margin-right: 5px; vertical-align: -1px; }
 
 /* Wave risk (D01) */
-.wave-list { margin-top: 10px; font-size: 13px; }
+.wave-list { margin-top: 10px; font-size: calc(13px * var(--type-scale)); }
 .wave-list summary { cursor: pointer; font-weight: 600; }
 
 /* ------------------------------------------------------- left section nav */
@@ -1812,7 +1829,7 @@ a:focus-visible {
   border: 1px solid var(--line);
   border-radius: 14px;
   box-shadow: 0 6px 18px rgba(28, 26, 43, 0.06);
-  font-size: 12.5px;
+  font-size: calc(12.5px * var(--type-scale));
   scrollbar-width: thin;
   z-index: 30;
 }
@@ -1840,7 +1857,7 @@ a:focus-visible {
 .story-nav-heading {
   margin: 0 0 3px;
   padding: 0 6px;
-  font-size: 11px;
+  font-size: calc(11px * var(--type-scale));
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -1867,7 +1884,7 @@ a:focus-visible {
 
 .story-nav a span {
   font-variant-numeric: tabular-nums;
-  font-size: 11px;
+  font-size: calc(11px * var(--type-scale));
   color: var(--line-strong);
   min-width: 26px;
 }
@@ -1888,7 +1905,7 @@ a:focus-visible {
 
 .story-nav-hint {
   margin: 12px 6px 0;
-  font-size: 10.5px;
+  font-size: calc(11px * var(--type-scale));
   color: var(--ink-muted);
 }
 
@@ -1958,7 +1975,7 @@ a:focus-visible {
   border: 1px solid var(--line);
   border-radius: 14px;
   box-shadow: 0 6px 18px rgba(28, 26, 43, 0.06);
-  font-size: 12.5px;
+  font-size: calc(12.5px * var(--type-scale));
 }
 
 .th-nav ol {
@@ -2011,9 +2028,23 @@ a:focus-visible {
   display: block;
 }
 
+.figure-tools.is-inline {
+  position: static;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  margin-bottom: 6px;
+}
+
+.figure-tools-label {
+  font-size: calc(12px * var(--type-scale));
+  color: var(--ink-muted);
+  margin-right: 4px;
+}
+
 .th-map-title {
   margin: 0 0 6px;
-  font-size: 14px;
+  font-size: calc(14px * var(--type-scale));
 }
 
 .th-map-tip {
@@ -2023,7 +2054,7 @@ a:focus-visible {
 .th-facts {
   margin: 6px 0 0;
   padding-left: 18px;
-  font-size: 13px;
+  font-size: calc(13px * var(--type-scale));
 }
 
 .th-group-row th {
@@ -2058,4 +2089,31 @@ a:focus-visible {
   .th-nav {
     display: none;
   }
+}
+
+.text-size { margin: 0; }
+
+@media print {
+  .text-size { display: none; }
+}
+
+/* Town Hall district tables carry nine or ten columns: wrap headings and cells
+   so the status column stays on screen at the larger text sizes. */
+.metric-table.th-story-table { min-width: 0; }
+.metric-table.th-story-table thead th,
+.metric-table.th-story-table th.num { white-space: normal; letter-spacing: 0; vertical-align: bottom; }
+.metric-table.th-story-table th,
+.metric-table.th-story-table td { padding-left: 4px; padding-right: 4px; }
+
+/* Paper cannot scroll: let every table wrap to the page width. */
+@media print {
+  .table-scroll { overflow: visible; }
+  .metric-table { min-width: 0; }
+  .metric-table thead th,
+  .metric-table th.num,
+  .metric-table td.num { white-space: normal; letter-spacing: 0; }
+  .metric-table th,
+  .metric-table td { padding-left: 3px; padding-right: 3px; }
+  /* District names stay whole. */
+  .metric-table.th-story-table tbody th { white-space: nowrap; }
 }

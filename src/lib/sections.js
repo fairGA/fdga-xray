@@ -15,6 +15,7 @@ export const GROUPS = [
       ['seats', 'Votes and seats'],
       ['competition', 'Race margins'],
       ['results-vs-lean', 'Results vs lean'],
+      ['lean-slider', 'Lean slider'],
     ],
   },
   {

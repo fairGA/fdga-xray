@@ -236,7 +236,7 @@ export default function PartisanRiver({ contests, chamber, year, chamberLabel })
                       : yScale(pinnedD.demShare) - 13
                   }
                   textAnchor="middle"
-                  fontSize="11.5"
+                  style={{ fontSize: 'calc(11.5px * var(--type-scale, 1))' }}
                   fontWeight="700"
                   fill="#7d3169"
                   stroke="#ffffff"
@@ -257,7 +257,7 @@ export default function PartisanRiver({ contests, chamber, year, chamberLabel })
             <text x={M.left + plotW} y={H - 30} textAnchor="end" className="axis-label">
               most Democratic →
             </text>
-            <text x={M.left + plotW / 2} y={H - 12} textAnchor="middle" className="axis-label" fontSize="11">
+            <text x={M.left + plotW / 2} y={H - 12} textAnchor="middle" className="axis-label" style={{ fontSize: 'calc(11px * var(--type-scale, 1))' }}>
               {districts.length} contested districts, ordered by two-party vote share
             </text>
           </svg>

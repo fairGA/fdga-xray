@@ -41,7 +41,16 @@ function hemicycle(n) {
   return { seats, dot: Math.min(dot, 0.09) };
 }
 
-export function Hemicycle({ title, groups, sub }) {
+/**
+ * One seating chart, downloadable on its own.
+ * @param {object} props component props
+ * @param {string} props.title heading above the chart
+ * @param {Array<{label:string, count:number, color:string}>} props.groups seat groups, left to right
+ * @param {string} [props.sub] note under the legend
+ * @param {string} props.fileName file-name stem for downloads
+ * @param {string} props.caption caption on the PNG and chamber/year column context
+ */
+export function Hemicycle({ title, groups, sub, fileName, caption }) {
   const n = groups.reduce((s, g) => s + g.count, 0);
   const { seats, dot } = useMemo(() => hemicycle(n), [n]);
   const colors = groups.flatMap((g) => Array.from({ length: g.count }, () => g.color));
@@ -51,8 +60,14 @@ export function Hemicycle({ title, groups, sub }) {
   const cx = W / 2;
   const cy = 186;
   return (
-    <div className="seat-mix-panel">
+    <figure className="chart seat-mix-panel">
       <h4>{title}</h4>
+      <FigureTools
+        name={fileName}
+        title={`${caption}: ${title}`}
+        inline
+        data={() => groups.map((g) => ({ chart: `${caption}: ${title}`, group: g.label, seats: g.count }))}
+      />
       <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${title}: ${groups.map((g) => `${g.count} ${g.label}`).join(', ')}`}>
         {seats.map((p, i) => (
           <circle key={i} cx={cx + p.x * s} cy={cy - p.y * s} r={dot * s} fill={colors[i] || '#eee'} />
@@ -65,7 +80,7 @@ export function Hemicycle({ title, groups, sub }) {
         ))}
       </ul>
       {sub && <p className="micro-note">{sub}</p>}
-    </div>
+    </figure>
   );
 }
 
@@ -140,16 +155,20 @@ export default function SeatMix({ plans, contestsByYear, ensemble, chamber, cham
       lede={`${counts} Each dot is one seat. Left: how the current lines lean on 2018-24 statewide results. ${usable ? `Middle: the winning party in ${year}, with races decided by 7 points or less in lighter shades. ` : ''}Right: the median of ensemble maps drawn by computer without partisan data.`}
       footer="Map design and typical neutral map both use the ensemble's scoring (safe = outside the 46.5-53.5% competitive band on its partisan baseline), so the two are scored the same way; section A07's lean counts use the plan file's 2018-24 composite and can differ by a seat or two. Close result = contested race with a margin of 7 points or less. Neutral profile = median safe-D and safe-R seat counts from the ReCom ensemble; the remainder are competitive, so the three medians are rounded to sum to the chamber size."
     >
-      <figure className="chart">
+      <div className="chart">
         <FigureTools
           name={`seat-mix-${chamber}-${year}`}
           title={`${chamberLabel}: seats by map design, ${year} result and a typical neutral map`}
-          subtitle="Safe D, competitive and safe R seat counts"
+          image={false}
+          inline
+          label="Data for all charts:"
           data={() => rows}
         />
         <div className="seat-mix-row">
           <Hemicycle
             title="Map design"
+            fileName={`seat-mix-${chamber}-${year}-design`}
+            caption={`${chamberLabel} ${year}`}
             groups={[
               { label: 'safe D', count: design.safeD, color: COLORS.safeD },
               { label: 'competitive', count: design.comp, color: COLORS.comp },
@@ -159,6 +178,8 @@ export default function SeatMix({ plans, contestsByYear, ensemble, chamber, cham
           {result && (
             <Hemicycle
               title={`${year} result`}
+              fileName={`seat-mix-${chamber}-${year}-result`}
+              caption={`${chamberLabel} ${year}`}
               groups={[
                 { label: 'D, won by more than 7', count: result.safeD, color: COLORS.safeD },
                 { label: 'D, close', count: result.compD, color: COLORS.compD },
@@ -170,6 +191,8 @@ export default function SeatMix({ plans, contestsByYear, ensemble, chamber, cham
           {neutral && (
             <Hemicycle
               title="Typical neutral map"
+              fileName={`seat-mix-${chamber}-${year}-neutral`}
+              caption={`${chamberLabel} ${year}`}
               groups={[
                 { label: 'safe D', count: neutral.safeD, color: COLORS.safeD },
                 { label: 'competitive', count: neutral.comp, color: COLORS.comp },
@@ -178,7 +201,7 @@ export default function SeatMix({ plans, contestsByYear, ensemble, chamber, cham
             />
           )}
         </div>
-      </figure>
+      </div>
     </Section>
   );
 }

@@ -77,8 +77,8 @@ export default function SeatsVsVotes({ rows, year, chamberLabel }) {
   const x2 = (yr) =>
     M2.left + ((yr - startYear) / (endYear - startYear || 1)) * plotW2;
   const y2 = (v) => M2.top + plotH2 - Math.max(0, Math.min(1, v ?? 0)) * plotH2;
-  const gapFirst = (first.pctSeatsR ?? 0) - (first.pctVotesR ?? 0);
-  const gapLast = (last.pctSeatsR ?? 0) - (last.pctVotesR ?? 0);
+  const gapFirst = first.gapR ?? 0;
+  const gapLast = last.gapR ?? 0;
   const missing = trend.filter((r) => r.pctSeatsR == null).map((r) => r.year);
   /** Which party's seat share exceeds its vote share, in words. */
   const favoured = (g) =>
@@ -99,9 +99,9 @@ export default function SeatsVsVotes({ rows, year, chamberLabel }) {
           ? 'Seat counts are not available for this cycle.'
           : Math.abs(gap) < 0.01
             ? 'Seat share and vote share differ by less than 1 point for each party.'
-            : `${gap > 0 ? 'Republican' : 'Democratic'} seat share exceeds that party's vote share by ${Math.abs(gap * 100).toFixed(1)} points.`
+            : `${gap > 0 ? 'Republican' : 'Democratic'} seat share exceeds that party's two-party vote share by ${Math.abs(gap * 100).toFixed(1)} points.`
       }`}
-      footer={`Source: fdga/chamber_year.parquet. Gap = a party’s seat share minus its two-party vote share; the letter shows which party’s seat share is higher. ${uncontested} of ${current.racesTotal} seats were uncontested.`}
+      footer={`Source: fdga/chamber_year.parquet. Gap = a party’s seat share minus its two-party vote share (the plotted vote shares are of all votes cast); the letter shows which party’s seat share is higher. ${uncontested} of ${current.racesTotal} seats were uncontested.`}
     >
       <div className="split-bars">
         <div className="split-row">
@@ -138,7 +138,7 @@ export default function SeatsVsVotes({ rows, year, chamberLabel }) {
         <FigureTools
           name={`seats-vs-votes-${chamberLabel}-${year}`}
           title="Seat share minus vote share, by cycle"
-          subtitle={`${chamberLabel}, ${year}: seat share against two-party vote share, every cycle`}
+          subtitle={`${chamberLabel}, ${year}: seat share against share of all votes cast, every cycle`}
           data={() => trendRows(trend, chamberLabel)}
         />
         <figcaption>Gap between seat share and vote share, every cycle: above the line Republican, below Democratic</figcaption>
@@ -196,7 +196,7 @@ export default function SeatsVsVotes({ rows, year, chamberLabel }) {
         <svg
           viewBox={`0 0 ${W2} ${H2}`}
           role="img"
-          aria-label={`Line chart of each party's two-party vote share and ${chamberLabel} seat share from ${startYear} to ${endYear}`}
+          aria-label={`Line chart of each party's vote share and ${chamberLabel} seat share from ${startYear} to ${endYear}`}
         >
           {[0, 0.25, 0.5, 0.75, 1].map((t) => (
             <g key={`g-${t}`}>
@@ -216,7 +216,7 @@ export default function SeatsVsVotes({ rows, year, chamberLabel }) {
               {seated.map((r) => (
                 <PartyMark key={r.year} party={p.party} x={x2(r.year)} y={y2(r[p.seats])} r={r.year === year ? 4.6 : 3.2} fill={p.color}>
                   <title>
-                    {`${r.year}: ${p.name} ${fmtPct(r[p.votes])} of the two-party vote, ${fmtPct(r[p.seats])} of seats`}
+                    {`${r.year}: ${p.name} ${fmtPct(r[p.votes])} of all votes, ${fmtPct(r[p.seats])} of seats`}
                   </title>
                 </PartyMark>
               ))}
@@ -230,9 +230,9 @@ export default function SeatsVsVotes({ rows, year, chamberLabel }) {
           ))}
           <line x1={M2.left} x2={W2 - M2.right} y1={M2.top + plotH2} y2={M2.top + plotH2} className="axis-line" />
           <text x={W2 - M2.right} y={M2.top - 12} textAnchor="end" className="axis-label">
-            solid = share of seats · dashed = share of the two-party vote
+            solid = share of seats · dashed = share of all votes cast
           </text>
-          <text x={M2.left} y={H2 - 2} className="axis-label" fontSize="11">
+          <text x={M2.left} y={H2 - 2} className="axis-label" style={{ fontSize: 'calc(11px * var(--type-scale, 1))' }}>
             {last.year}: {last.seatsD ?? '—'} D · {last.seatsR ?? '—'} R seats
           </text>
         </svg>

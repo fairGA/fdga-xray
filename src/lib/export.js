@@ -34,6 +34,10 @@ const SVG_STYLE = `
   .precinct-dot { stroke: #ffffff; stroke-width: 0.5; }
   .precinct-dot.is-selected { stroke: #1c1a2b; stroke-width: 2.2; }
   .dot { fill-opacity: 1; }
+  .slide-type .axis-label { font-size: 18px; }
+  .slide-type .bar-value { font-size: 17px; }
+  .slide-type .axis-title { font-size: 19px; font-weight: 700; fill: #1c1a2b; }
+  .seat-mix-total { font-size: 28px; font-weight: 700; fill: #1c1a2b; }
 `;
 
 const FONT = "'Inter', 'Segoe UI', system-ui, -apple-system, Arial, sans-serif";
@@ -61,9 +65,103 @@ function loadImage(src) {
   });
 }
 
-/** Clone an SVG with explicit pixel size, background and inline styles. */
-function prepareSvg(svg, background) {
+/** Greedy word wrap to a pixel width, using the context's current font. */
+function wrapText(ctx, text, maxWidth) {
+  const lines = [];
+  let line = '';
+  for (const word of String(text).split(/\s+/).filter(Boolean)) {
+    const next = line ? `${line} ${word}` : word;
+    if (line && ctx.measureText(next).width > maxWidth) {
+      lines.push(line);
+      line = word;
+    } else {
+      line = next;
+    }
+  }
+  if (line) lines.push(line);
+  return lines;
+}
+
+/**
+ * Legend entries for a figure. The legends are HTML beside the SVG, so they
+ * must be read from the page to appear in a downloaded image. A chart's own
+ * list wins; otherwise the legend of the figure, or of the enclosing
+ * `[data-export-scope]` shared by several charts.
+ * @param {HTMLElement} figureEl the figure being exported
+ * @returns {Array<{label:string, fill:string, stroke:string|null, opacity:string}>}
+ */
+function legendItems(figureEl) {
+  let items = figureEl.querySelectorAll('.seat-mix-legend li');
+  if (!items.length) {
+    const scope = figureEl.closest('[data-export-scope]') || figureEl;
+    items = scope.querySelectorAll('.legend .legend-item');
+  }
+  return Array.from(items, (item) => {
+    const swatch = item.querySelector('i');
+    if (!swatch) return null;
+    const css = getComputedStyle(swatch);
+    return {
+      label: item.textContent.trim(),
+      fill: css.backgroundColor,
+      stroke: parseFloat(css.borderTopWidth) > 0 ? css.borderTopColor : null,
+      opacity: css.opacity,
+    };
+  }).filter(Boolean);
+}
+
+/**
+ * Draw colour blocks and labels under the chart, wrapping into rows.
+ * @returns {number} height added below the chart, in SVG units
+ */
+function appendLegend(clone, items, width, top) {
+  if (!items.length) return 0;
+  const ctx = document.createElement('canvas').getContext('2d');
+  // Wide charts are shrunk to fit a slide, so their legend type grows with them.
+  const size = Math.round(Math.max(11, width / 68) * typeScale());
+  ctx.font = `500 ${size}px ${FONT}`;
+  const pad = 8;
+  const block = size + 1;
+  const row = size + 8;
+  let x = pad;
+  let y = top + 8;
+  const add = (tag, attrs) => {
+    const node = document.createElementNS(SVG_NS, tag);
+    Object.entries(attrs).forEach(([k, v]) => node.setAttribute(k, String(v)));
+    clone.appendChild(node);
+    return node;
+  };
+  for (const item of items) {
+    const w = block + 5 + ctx.measureText(item.label).width + 16;
+    if (x > pad && x + w > width - pad) {
+      x = pad;
+      y += row;
+    }
+    add('rect', {
+      x, y, width: block, height: block, rx: 2, fill: item.fill, opacity: item.opacity,
+      ...(item.stroke ? { stroke: item.stroke, 'stroke-width': 2 } : {}),
+    });
+    add('text', { x: x + block + 5, y: y + size - 1, style: `font-size:${size}px;fill:#4c4863` }).textContent = item.label;
+    x += w;
+  }
+  return y + row - top;
+}
+
+/** The reader's text-size choice (see components/TextSize). */
+function typeScale() {
+  return parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--type-scale')) || 1;
+}
+
+/**
+ * Clone an SVG with explicit pixel size, background, inline styles and legend.
+ * Text keeps the size it has on screen, written as a plain number so that tools
+ * without CSS variables render the download the same way.
+ */
+function prepareSvg(svg, background, legend = []) {
   const clone = svg.cloneNode(true);
+  const originals = svg.querySelectorAll('text');
+  clone.querySelectorAll('text').forEach((node, i) => {
+    node.style.fontSize = getComputedStyle(originals[i]).fontSize;
+  });
   const vb = svg.viewBox && svg.viewBox.baseVal;
   const width = Math.round((vb && vb.width) || svg.clientWidth || 640);
   const height = Math.round((vb && vb.height) || svg.clientHeight || 360);
@@ -84,28 +182,25 @@ function prepareSvg(svg, background) {
   bg.setAttribute('fill', background);
   clone.insertBefore(bg, style.nextSibling);
 
-  return { clone, width, height };
+  const total = height + appendLegend(clone, legend, width, height);
+  if (total !== height) {
+    clone.setAttribute('viewBox', `0 0 ${width} ${total}`);
+    clone.setAttribute('height', String(total));
+    bg.setAttribute('height', String(total));
+  }
+
+  return { clone, width, height: total };
 }
 
 /** Serialise an SVG node to a standalone string. */
-function svgToString(svg, background) {
-  const { clone } = prepareSvg(svg, background);
+function svgToString(svg, background, legend) {
+  const { clone } = prepareSvg(svg, background, legend);
   return new XMLSerializer().serializeToString(clone);
 }
 
-/** Trim a string with an ellipsis so it fits a pixel width. */
-function fitText(ctx, text, maxWidth) {
-  if (ctx.measureText(text).width <= maxWidth) return text;
-  let out = text;
-  while (out.length > 1 && ctx.measureText(`${out}…`).width > maxWidth) {
-    out = out.slice(0, -1);
-  }
-  return `${out}…`;
-}
-
 /** Rasterise an inline SVG to a PNG Blob with a caption band on top. */
-async function svgToPngBlob(svg, { title, subtitle, background = '#ffffff', scale = 2 }) {
-  const xml = svgToString(svg, background);
+async function svgToPngBlob(svg, { title, subtitle, background = '#ffffff', legend }) {
+  const xml = svgToString(svg, background, legend);
   const url = URL.createObjectURL(new Blob([xml], { type: 'image/svg+xml;charset=utf-8' }));
   let img;
   try {
@@ -116,34 +211,52 @@ async function svgToPngBlob(svg, { title, subtitle, background = '#ffffff', scal
 
   const cssWidth = img.naturalWidth || 640;
   const cssHeight = img.naturalHeight || 360;
-  const band = title || subtitle ? 58 : 0;
+  // Small multiples are narrow; keep every PNG at least 1400 px wide.
+  const scale = Math.max(2, 1400 / cssWidth);
 
+  const pad = 18;
   const canvas = document.createElement('canvas');
+  const ctx = canvas.getContext('2d');
+  // Caption type grows with the chart so it survives being shrunk onto a slide.
+  const k = Math.max(1, cssWidth / 700) * typeScale();
+  const titleFont = `800 ${13 * k}px ${FONT}`;
+  const subFont = `500 ${10.5 * k}px ${FONT}`;
+  const brandFont = `700 ${10 * k}px ${FONT}`;
+  ctx.font = brandFont;
+  const brandWidth = ctx.measureText('FDGA X-Ray').width + 10;
+  ctx.font = titleFont;
+  const titleLines = wrapText(ctx, title || '', cssWidth - pad * 2 - brandWidth);
+  ctx.font = subFont;
+  const subLines = wrapText(ctx, subtitle || '', cssWidth - pad * 2);
+  const band = title || subtitle ? (18 + titleLines.length * 17 + subLines.length * 14) * k : 0;
+
+  // Resizing the canvas resets the context, so size it before drawing.
   canvas.width = Math.round(cssWidth * scale);
   canvas.height = Math.round((cssHeight + band) * scale);
-  const ctx = canvas.getContext('2d');
-
+  ctx.scale(scale, scale);
   ctx.fillStyle = '#ffffff';
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
-  ctx.drawImage(img, 0, band * scale, cssWidth * scale, cssHeight * scale);
+  ctx.fillRect(0, 0, cssWidth, cssHeight + band);
+  ctx.drawImage(img, 0, band, cssWidth, cssHeight);
 
   if (band) {
-    const pad = 18;
     ctx.textBaseline = 'alphabetic';
+    let y = 22 * k;
     ctx.fillStyle = '#1c1a2b';
-    ctx.font = `800 ${13 * scale}px ${FONT}`;
-    ctx.fillText(fitText(ctx, title || '', (cssWidth - pad * 2) * scale), pad * scale, 24 * scale);
+    ctx.font = titleFont;
+    for (const line of titleLines) {
+      ctx.fillText(line, pad, y);
+      y += 17 * k;
+    }
     ctx.fillStyle = '#726d89';
-    ctx.font = `500 ${10.5 * scale}px ${FONT}`;
-    ctx.fillText(
-      fitText(ctx, subtitle || '', (cssWidth - pad * 2) * scale),
-      pad * scale,
-      42 * scale,
-    );
+    ctx.font = subFont;
+    for (const line of subLines) {
+      ctx.fillText(line, pad, y);
+      y += 14 * k;
+    }
     ctx.textAlign = 'right';
     ctx.fillStyle = '#6440a4';
-    ctx.font = `700 ${10 * scale}px ${FONT}`;
-    ctx.fillText('FDGA X-Ray', (cssWidth - pad) * scale, 24 * scale);
+    ctx.font = brandFont;
+    ctx.fillText('FDGA X-Ray', cssWidth - pad, 22 * k);
   }
 
   const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
@@ -152,22 +265,26 @@ async function svgToPngBlob(svg, { title, subtitle, background = '#ffffff', scal
 }
 
 /**
- * Export one figure as a high-resolution PNG.
+ * Export one figure as a high-resolution PNG, legend included.
  * @param {HTMLElement} figureEl the <figure> containing an <svg>
  * @param {{name:string,title:string,subtitle?:string,background?:string}} opts
  */
 export async function exportFigurePng(figureEl, { name, title, subtitle, background = '#ffffff' }) {
   const svg = figureEl?.querySelector('svg');
   if (!svg) throw new Error('No chart found in this figure');
-  const blob = await svgToPngBlob(svg, { title, subtitle, background });
+  const blob = await svgToPngBlob(svg, { title, subtitle, background, legend: legendItems(figureEl) });
   downloadBlob(blob, `${name}.png`);
 }
 
-/** Export one figure as a standalone, self-styled SVG file. */
+/**
+ * Export one figure as a standalone, self-styled SVG file, legend included.
+ * @param {HTMLElement} figureEl the <figure> containing an <svg>
+ * @param {{name:string,background?:string}} opts
+ */
 export function exportFigureSvg(figureEl, { name, background = '#ffffff' }) {
   const svg = figureEl?.querySelector('svg');
   if (!svg) throw new Error('No chart found in this figure');
-  const xml = svgToString(svg, background);
+  const xml = svgToString(svg, background, legendItems(figureEl));
   const doc = `<?xml version="1.0" encoding="UTF-8"?>\n${xml}`;
   downloadBlob(new Blob([doc], { type: 'image/svg+xml;charset=utf-8' }), `${name}.svg`);
 }

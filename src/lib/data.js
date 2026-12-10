@@ -55,26 +55,19 @@ export function applyConsistentNaming(meta) {
 }
 
 /**
- * Restate statewide and chamber vote shares as two-party shares. The data
- * platform emits them as shares of all votes, while every label in the story
- * says "two-party". Rows without seat counts keep a null gap.
+ * Compute the seat-minus-vote gap on a two-party basis, which keeps it equal and
+ * opposite for the two parties. The vote shares themselves (`pctD`, `pctR`,
+ * `pctVotesD`, `pctVotesR`) stay as shares of all votes cast, so third-party and
+ * independent votes count and the two parties need not add to 100%.
  *
  * @param {object} data story bundle
- * @returns {object} the same bundle, restated in place
+ * @returns {object} the same bundle, updated in place
  */
-export function applyTwoPartyShares(data) {
-  for (const r of data.statewide || []) {
-    const major = r.d + r.r;
-    if (!major) continue;
-    r.pctD = r.d / major;
-    r.pctR = r.r / major;
-  }
+export function setTwoPartyGap(data) {
   for (const r of data.chamber_year || []) {
     const major = r.votesD + r.votesR;
     if (!major) continue;
-    r.pctVotesD = r.votesD / major;
-    r.pctVotesR = r.votesR / major;
-    r.gapR = r.pctSeatsR == null ? null : r.pctSeatsR - r.pctVotesR;
+    r.gapR = r.pctSeatsR == null ? null : r.pctSeatsR - r.votesR / major;
   }
   return data;
 }
@@ -100,7 +93,7 @@ export async function loadStory() {
   if (!res.ok) throw new Error(`Could not load story data (${res.status})`);
   const data = await res.json();
   applyConsistentNaming(data.meta);
-  applyTwoPartyShares(data);
+  setTwoPartyGap(data);
   return data;
 }
 

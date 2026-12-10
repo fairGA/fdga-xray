@@ -9,6 +9,12 @@ workspace (separate repo).
 The app reads one bundle, `public/data/story.json`, built from the FDP common
 data model (`../fdp`). Coverage: general elections 2000–2026.
 
+Where a statewide race went to a runoff, the runoff result replaces the November
+one. The export script does this on every run from the VTD and OpenElections
+runoff files, so a newly added file is picked up without code changes. Special
+elections that changed a seat's party are listed by hand in `SPECIAL_FLIPS`
+(`src/lib/townhall.js`).
+
 2026 results are as of 11/20/2026, from the
 [Redistricting Data Hub](https://redistrictingdatahub.org/state/georgia/#statewide).
 

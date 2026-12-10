@@ -101,7 +101,7 @@ function MiniMap({ features, valueOf, colorOf, tip, label }) {
  */
 function BinLegend({ bins }) {
   return (
-    <div className="legend">
+    <div className="legend is-blocks">
       {bins.map((b) => (
         <span key={b.label} className="legend-item">
           <i style={{ background: b.color }} /> {b.label}
@@ -143,14 +143,41 @@ export default function CountyMaps({ counties, countyVotes }) {
       const name = ft.properties.name.toUpperCase();
       const row = { county: ft.properties.name };
       const pres = base.get(name);
-      row[`pres_${TH_PREV}_dem_two_party`] = share(pres?.pctD ?? null);
+      row[`pres_${TH_PREV}_dem_share_of_votes`] = share(pres?.pctDAll ?? null);
+      row[`pres_${TH_PREV}_rep_share_of_votes`] = share(pres?.pctRAll ?? null);
       for (const r of races) {
         const v = r.shares.get(name);
-        row[`${r.key}_${TH_YEAR}_dem_two_party`] = share(v?.pctD ?? null);
+        row[`${r.key}_${TH_YEAR}_dem_share_of_votes`] = share(v?.pctDAll ?? null);
+        row[`${r.key}_${TH_YEAR}_rep_share_of_votes`] = share(v?.pctRAll ?? null);
         row[`${r.key}_${TH_YEAR}_margin_shift_pts_vs_pres_${TH_PREV}`] =
           r.shiftBy.has(name) ? Math.round(r.shiftBy.get(name) * 1000) / 10 : null;
       }
       return row;
+    });
+
+  /** Rows behind one result map. */
+  const resultRows = (r) => () =>
+    features.map((ft) => ({
+      county: ft.properties.name,
+      race: r.label,
+      dem_share_of_votes: share(r.shares.get(ft.properties.name.toUpperCase())?.pctDAll ?? null),
+      rep_share_of_votes: share(r.shares.get(ft.properties.name.toUpperCase())?.pctRAll ?? null),
+    }));
+
+  /** Rows behind one shift map. */
+  const shiftRows = (r) => () =>
+    features.map((ft) => {
+      const name = ft.properties.name.toUpperCase();
+      const shift = r.shiftBy.get(name);
+      return {
+        county: ft.properties.name,
+        race: r.label,
+        [`pres_${TH_PREV}_dem_share_of_votes`]: share(base.get(name)?.pctDAll ?? null),
+        [`pres_${TH_PREV}_rep_share_of_votes`]: share(base.get(name)?.pctRAll ?? null),
+        dem_share_of_votes: share(r.shares.get(name)?.pctDAll ?? null),
+        rep_share_of_votes: share(r.shares.get(name)?.pctRAll ?? null),
+        [`margin_shift_pts_vs_pres_${TH_PREV}_positive_is_toward_d`]: shift == null ? null : Math.round(shift * 1000) / 10,
+      };
     });
 
   return (
@@ -159,47 +186,68 @@ export default function CountyMaps({ counties, countyVotes }) {
       code="S8–9"
       kicker={`Slides 8–9 · County results ${TH_YEAR}`}
       title={`County results: U.S. Senate, Governor and their average, ${TH_YEAR}`}
-      lede={`Two-party vote share by county. Purple marks competitive counties (neither party above 53.5%). The second row shows each county's change in two-party margin from the ${TH_PREV} presidential vote.`}
-      footer={`Source: fdga/facts.parquet county totals (${TH_YEAR} results as of 11/20/2026, Redistricting Data Hub). Margin = D share − R share of the two-party vote; shift = ${TH_YEAR} margin − ${TH_PREV} presidential margin, in points. Average map = mean of the two races' county two-party shares.`}
+      lede={`Share of all votes cast by county. Purple marks competitive counties (neither party above 53.5%). The second row shows each county's change in margin from the ${TH_PREV} presidential vote.`}
+      footer={`Source: fdga/facts.parquet county totals (${TH_YEAR} results as of 11/20/2026, Redistricting Data Hub). Margin = D share − R share of all votes cast (third-party votes count in the total); shift = ${TH_YEAR} margin − ${TH_PREV} presidential margin, in points. Average map = mean of the two races' county shares.`}
     >
-      <figure className="chart">
+      <div className="chart" data-export-scope>
         <FigureTools
           name={`county-results-${TH_YEAR}`}
           title={`County results ${TH_YEAR}: U.S. Senate, Governor, average`}
-          subtitle="Two-party vote share by county; purple = competitive (46.5–53.5%)"
+          image={false}
+          inline
+          label="Data for all three maps:"
           data={exportRows}
         />
         <div className="th-grid-3">
           {races.map((r) => (
-            <div key={r.key}>
+            <figure className="chart" key={r.key}>
               <h4 className="th-map-title">{r.label}</h4>
+              <FigureTools
+                name={`county-results-${TH_YEAR}-${r.key}`}
+                title={`County results: ${r.label}`}
+                subtitle="Share of all votes cast by county; purple = competitive (46.5–53.5%)"
+                data={resultRows(r)}
+                inline
+              />
               <MiniMap
                 features={features}
                 valueOf={(name) => r.shares.get(name)?.pctD ?? null}
                 colorOf={(v) => binOf(RESULT_BINS, v)?.color || '#e4e1ec'}
-                tip={(name, v) => `${name} County · ${r.label}: ${v == null ? 'no data' : `D ${fmtPct(v)} · R ${fmtPct(1 - v)} (${marginLabel(v)})`}`}
-                label={`County map of ${r.label}, two-party vote share`}
+                tip={(name, v) => {
+                  const c = r.shares.get(name.toUpperCase());
+                  return `${name} County · ${r.label}: ${c ? `D ${fmtPct(c.pctDAll)} · R ${fmtPct(c.pctRAll)} (${marginLabel(v)})` : 'no data'}`;
+                }}
+                label={`County map of ${r.label}, share of all votes cast`}
               />
               <p className="micro-note">
                 {r.leadD} counties D above 53.5% · {r.competitive} competitive · {r.leadR} counties R above 53.5%
               </p>
-            </div>
+            </figure>
           ))}
         </div>
         <BinLegend bins={RESULT_BINS} />
-      </figure>
+      </div>
 
-      <figure className="chart">
+      <div className="chart" data-export-scope>
         <FigureTools
           name={`county-shift-${TH_PREV}-${TH_YEAR}`}
           title={`County shift from the ${TH_PREV} presidential vote`}
-          subtitle="Change in two-party margin, points; blue = toward D, red = toward R"
+          image={false}
+          inline
+          label="Data for all three maps:"
           data={exportRows}
         />
         <div className="th-grid-3">
           {races.map((r) => (
-            <div key={r.key}>
+            <figure className="chart" key={r.key}>
               <h4 className="th-map-title">{TH_PREV} President → {r.label}</h4>
+              <FigureTools
+                name={`county-shift-${TH_PREV}-${TH_YEAR}-${r.key}`}
+                title={`County shift: ${TH_PREV} President to ${r.label}`}
+                subtitle="Change in margin, points; blue = toward D, red = toward R"
+                data={shiftRows(r)}
+                inline
+              />
               <MiniMap
                 features={features}
                 valueOf={(name) => (r.shiftBy.has(name) ? r.shiftBy.get(name) * 100 : null)}
@@ -214,14 +262,14 @@ export default function CountyMaps({ counties, countyVotes }) {
                 <strong>{Math.abs(r.shift.meanShift * 100).toFixed(1)} margin pts toward {r.shift.meanShift >= 0 ? 'D' : 'R'}</strong>;
                 vote-weighted: {Math.abs(r.shift.weightedShift * 100).toFixed(1)} pts toward {r.shift.weightedShift >= 0 ? 'D' : 'R'}.
               </p>
-            </div>
+            </figure>
           ))}
         </div>
         <BinLegend bins={SHIFT_BINS} />
-      </figure>
+      </div>
       <p className="micro-note">
-        Counties with results: {fmtInt(races[0].shares.size)}. The {TH_YEAR} county totals carry no third-party votes, so two-party
-        share equals share of all votes for {TH_YEAR}.
+        Counties with results: {fmtInt(races[0].shares.size)}. The {TH_YEAR} county totals carry no third-party votes, so the two parties'
+        shares add to 100% for {TH_YEAR}.
       </p>
     </Section>
   );

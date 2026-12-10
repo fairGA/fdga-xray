@@ -4,16 +4,10 @@ import FigureTools from './FigureTools';
 import PartyMark from './PartyMark';
 import { fmtInt, fmtLead, fmtPct, leanTick, PARTY } from '../lib/data';
 import { districtPrefix, share, twoParty } from '../lib/tabular';
+import { LEANS, SWING_LIMIT } from '../lib/lean';
 
 /** First cycle fought on the lines the "current" plan describes. */
 const CURRENT_LINES_FROM = 2024;
-
-/** District lean measures carried on every plan district. */
-const LEANS = [
-  { key: 'composite', label: '2018-24 composite', long: 'average of six statewide races, 2018-2024' },
-  { key: 'deck1821', label: '2018-21 index', long: '2018 Governor, 2020 President, 2021 Senate runoff' },
-  { key: 'p24', label: '2024 President', long: '2024 presidential vote' },
-];
 
 /** A race inside this many points of the winner's margin counts as close. */
 const CLOSE_MARGIN = 0.07;
@@ -115,9 +109,10 @@ export default function ResultsVsLean({ plans, contestsByYear, statewide, ensemb
       .sort((a, b) => a.district - b.district);
   }, [usable, contests, prevContests, prevOnSameLines, current, leanKey]);
 
-  // What-if: every district moves the same number of points from its lean.
+  // What-if: every district's margin moves the same number of points from its lean.
   const whatIf = useMemo(() => {
-    const s = swingPts / 100;
+    // One point of margin is half a point of two-party share.
+    const s = swingPts / 200;
     const list = rows.map((r) => {
       const v = r.lean == null ? null : r.lean + s;
       return { district: r.district, value: v, party: v == null ? null : v > 0.5 ? 'D' : 'R' };
@@ -242,7 +237,7 @@ export default function ResultsVsLean({ plans, contestsByYear, statewide, ensemb
       flipped: r.flipped,
       projected_competitive: r.projComp,
       status: r.status || null,
-      what_if_swing_pts: swingPts,
+      what_if_margin_shift_pts: swingPts,
       what_if_dem_share: share(whatIf.by.get(r.district)?.value),
       what_if_party: whatIf.by.get(r.district)?.party ?? null,
       winner_matches_lean: r.winnerParty && r.leanParty ? r.winnerParty === r.leanParty : null,
@@ -617,9 +612,9 @@ export default function ResultsVsLean({ plans, contestsByYear, statewide, ensemb
         </div>
         <div className="chart-toggle swing-control">
           <label htmlFor={`swing-${chamber}`}>
-            What-if: move every district <strong>{Math.abs(swingPts)} pts {swingPts > 0 ? 'toward D' : swingPts < 0 ? 'toward R' : ''}</strong> from its lean
+            What-if: shift every district&rsquo;s margin from its lean: <strong>{swingPts === 0 ? 'none' : `${swingPts > 0 ? 'D' : 'R'}+${Math.abs(swingPts)}`}</strong>
           </label>
-          <input id={`swing-${chamber}`} type="range" min="-15" max="15" value={swingPts} onChange={(e) => setSwingPts(Number(e.target.value))} />
+          <input id={`swing-${chamber}`} type="range" min={-SWING_LIMIT} max={SWING_LIMIT} step="1" value={swingPts} onChange={(e) => setSwingPts(Number(e.target.value))} />
           <span>
             → {whatIf.seatsD} D · {whatIf.seatsR} R ({whatIf.changed.length} seats differ from {year})
           </span>
@@ -643,7 +638,7 @@ export default function ResultsVsLean({ plans, contestsByYear, statewide, ensemb
               {prevOnSameLines && <th scope="col">{year - 2} winner</th>}
               <th scope="col" className="num">Margin</th>
               <th scope="col">Flipped or competitive?</th>
-              <th scope="col" className="num">What-if ({swingPts > 0 ? '+' : ''}{swingPts} pts)</th>
+              <th scope="col" className="num">What-if ({swingPts === 0 ? 'no shift' : `${swingPts > 0 ? 'D' : 'R'}+${Math.abs(swingPts)}`})</th>
             </tr>
           </thead>
           <tbody>

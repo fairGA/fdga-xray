@@ -39,7 +39,7 @@ export default function Statewide({ statewide, chamberRow, chamberLabel, year, o
   }));
 
   const selected = chamberRow;
-  const gap = selected && selected.pctSeatsR != null ? selected.pctSeatsR - selected.pctVotesR : null;
+  const gap = selected ? selected.gapR : null;
   const favour = gap == null ? null : gap > 0 ? 'Republicans' : 'Democrats';
 
   // Both parties are always named; whichever polled more votes that year goes first.
@@ -53,7 +53,7 @@ export default function Statewide({ statewide, chamberRow, chamberLabel, year, o
 
   // How often recent statewide races were close, counted from the data on file.
   const recent = statewide.filter((d) => d.type === 'general' && d.year >= 2018 && d.d + d.r > 0);
-  const recentClose = recent.filter((d) => Math.abs(d.d - d.r) / (d.d + d.r) <= 0.05).length;
+  const recentClose = recent.filter((d) => Math.abs(d.d - d.r) / d.total <= 0.05).length;
   const recentNote = recent.length
     ? ` Since 2018, ${recentClose} of ${recent.length} statewide general-election contests were decided by 5 points or less.`
     : '';
@@ -63,25 +63,24 @@ export default function Statewide({ statewide, chamberRow, chamberLabel, year, o
       id="swing"
       kicker={`Statewide vote · ${year}`}
       title={`Georgia ${year}: statewide vote share and ${chamberLabel} seat share`}
-      lede={selected ? `In ${year}, statewide two-party votes split ${split('votes')}; ${chamberLabel.toLowerCase()} seats split ${split('seats')}.${recentNote}` : 'Select a year to see results.'}
-      footer={`Source: fdga/statewide.parquet (two-party vote share, general elections).${year === 2026 ? ' 2026 results as of 11/20/2026, from the Redistricting Data Hub.' : ''}`}
+      lede={selected ? `In ${year}, statewide votes split ${split('votes')}; ${chamberLabel.toLowerCase()} seats split ${split('seats')}.${recentNote}` : 'Select a year to see results.'}
+      footer={`Source: fdga/statewide.parquet (share of all votes cast; runoff results where held).${year === 2026 ? ' 2026 results as of 11/20/2026, from the Redistricting Data Hub.' : ''}`}
     >
       <p className="micro-note">
-        <strong>About party framing:</strong> these are two-party shares, so each party&rsquo;s figure is 100%
-        minus the other&rsquo;s. Charts read from a 50% line: one party leads on one side of it and the other
-        party on the other side, and axes are labelled with the leading party&rsquo;s share on each side.
+        <strong>About party framing:</strong> shares are of all votes cast. Third-party and independent votes
+        count in the total but are not plotted, so the two parties&rsquo; figures need not add to 100%.
       </p>
 
       <div className="kpi-row">
         <div className="kpi">
           <span className="kpi-label">{year} Democratic votes</span>
           <strong>{selected ? fmtCompact(selected.votesD) : '—'}</strong>
-          <span className="kpi-sub">{selected ? fmtPct(selected.pctVotesD) : '—'} of two-party</span>
+          <span className="kpi-sub">{selected ? fmtPct(selected.pctVotesD) : '—'} of all votes</span>
         </div>
         <div className="kpi">
           <span className="kpi-label">{year} Republican votes</span>
           <strong>{selected ? fmtCompact(selected.votesR) : '—'}</strong>
-          <span className="kpi-sub">{selected ? fmtPct(selected.pctVotesR) : '—'} of two-party</span>
+          <span className="kpi-sub">{selected ? fmtPct(selected.pctVotesR) : '—'} of all votes</span>
         </div>
         <div className="kpi">
           <span className="kpi-label">{chamberLabel} seats</span>
@@ -111,7 +110,7 @@ export default function Statewide({ statewide, chamberRow, chamberLabel, year, o
         <FigureTools
           name={`statewide-swing-${year}`}
           title="Share of the statewide vote by party"
-          subtitle={`Georgia general elections, ${years[0]}-${years[years.length - 1]}; two-party share, the highlighted year is selected above`}
+          subtitle={`Georgia general elections, ${years[0]}-${years[years.length - 1]}; share of all votes cast, the highlighted year is selected above`}
           data={() =>
             series.flatMap((s) =>
               s.points.map((p) => ({
@@ -131,8 +130,8 @@ export default function Statewide({ statewide, chamberRow, chamberLabel, year, o
             )
           }
         />
-        <figcaption>Share of votes by party, statewide contests: above the 50% line the Democratic candidate led, below it the Republican</figcaption>
-        <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Line chart of two-party vote share by party in Georgia statewide elections, ${years[0]} to ${years[years.length - 1]}`}>
+        <figcaption>Share of votes by party, statewide contests: Democratic share of all votes cast</figcaption>
+        <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Line chart of vote share by party in Georgia statewide elections, ${years[0]} to ${years[years.length - 1]}`}>
           {[0.4, 0.45, 0.5, 0.55, 0.6].map((t) => (
             <g key={t}>
               <line x1={M.left} x2={W - M.right} y1={y(t)} y2={y(t)} className="gridline" />

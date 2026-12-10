@@ -115,14 +115,14 @@ export default function CountySwing({ countyGeoJSON, countyVotes, electionKey, y
             {/* legend */}
             <g transform={`translate(${M.left}, 20)`}>
               <PartyMark party="R" x={5} y={-3} r={4} fill={RED} />
-              <text x="15" y="0" className="axis-label" fontSize="11">
+              <text x="15" y="0" className="axis-label" style={{ fontSize: 'calc(11px * var(--type-scale, 1))' }}>
                 shift toward Republicans (left)
               </text>
               <PartyMark party="D" x={205} y={-3} r={4} fill={BLUE} />
-              <text x="215" y="0" className="axis-label" fontSize="11">
+              <text x="215" y="0" className="axis-label" style={{ fontSize: 'calc(11px * var(--type-scale, 1))' }}>
                 shift toward Democrats (right)
               </text>
-              <text x="420" y="0" className="axis-label" fontSize="11" fill="#726d89">
+              <text x="420" y="0" className="axis-label" style={{ fontSize: 'calc(11px * var(--type-scale, 1))' }} fill="#726d89">
                 axis: size of the change in two-party share, percentage points
               </text>
             </g>
@@ -138,7 +138,7 @@ export default function CountySwing({ countyGeoJSON, countyVotes, electionKey, y
               return (
                 <g key={col}>
                   {/* column header */}
-                  <text x={x0} y={M.top - 16} className="axis-label" fontSize="10.5" fontWeight="700" fill="#726d89">
+                  <text x={x0} y={M.top - 16} className="axis-label" style={{ fontSize: 'calc(10.5px * var(--type-scale, 1))' }} fontWeight="700" fill="#726d89">
                     {col === 0
                       ? `Largest shifts · ranks ${topRank}–${bottomRank}`
                       : `Ranks ${topRank}–${bottomRank}`}
@@ -177,7 +177,7 @@ export default function CountySwing({ countyGeoJSON, countyVotes, electionKey, y
                           y={yc + 3.5}
                           textAnchor="end"
                           className="county-label"
-                          fontSize="10.5"
+                          style={{ fontSize: 'calc(10.5px * var(--type-scale, 1))' }}
                           fill="#4c4863"
                         >
                           {a.county}
@@ -187,7 +187,7 @@ export default function CountySwing({ countyGeoJSON, countyVotes, electionKey, y
                           y={yc + 3.5}
                           textAnchor="start"
                           className="shift-value"
-                          fontSize="10"
+                          style={{ fontSize: 'calc(10px * var(--type-scale, 1))' }}
                           fontWeight="600"
                           fill={color}
                         >

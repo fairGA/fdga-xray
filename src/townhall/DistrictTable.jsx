@@ -24,12 +24,13 @@ function Rows({ rows, prefix, showChange }) {
       <th scope="row">
         {prefix}
         {r.district}
+        {r.specialNote ? ' †' : ''}
       </th>
       {showChange && <td>{r.change.label}</td>}
       <td>{r.incumbentWon == null ? '—' : r.incumbentWon ? `Yes (${r.winnerParty})` : 'No'}</td>
       <td className="num">{fmtLead(r.lean)}</td>
-      <td className="num">{r.result == null ? '—' : r.uncontested ? (r.winnerParty === 'R' ? '100% (unc.)' : '0%') : fmtPct(1 - r.result)}</td>
-      <td className="num">{r.result == null ? '—' : r.uncontested ? (r.winnerParty === 'D' ? '100% (unc.)' : '0%') : fmtPct(r.result)}</td>
+      <td className="num">{r.result == null ? '—' : r.uncontested ? (r.winnerParty === 'R' ? '100% (unc.)' : '0%') : fmtPct(r.votesR / r.votesTotal)}</td>
+      <td className="num">{r.result == null ? '—' : r.uncontested ? (r.winnerParty === 'D' ? '100% (unc.)' : '0%') : fmtPct(r.votesD / r.votesTotal)}</td>
       <td className="num">
         <span style={{ color: PARTY[r.winnerParty] || 'inherit' }}>{r.winnerParty || '—'}</span>{' '}
         {r.margin == null ? (r.uncontested ? 'unopposed' : '—') : `+${(r.margin * 100).toFixed(1)}`}
@@ -79,6 +80,7 @@ export default function DistrictTable({ chamber, plans, contests, effect, slides
         contests: contests?.[chamber]?.[String(TH_YEAR)],
         prevContests: contests?.[chamber]?.[String(TH_PREV)],
         effect,
+        chamber,
       }),
     [plan, contests, chamber, effect],
   );
@@ -99,12 +101,14 @@ export default function DistrictTable({ chamber, plans, contests, effect, slides
       incumbent_won: r.incumbentWon,
       winner: r.winnerName,
       winner_party: r.winnerParty,
-      [`winner_party_${TH_PREV}`]: r.prevParty,
+      [`winner_party_${TH_PREV}`]: r.prevGeneralParty,
+      [`holder_party_before_${TH_YEAR}`]: r.prevParty,
+      note: r.specialNote,
       projected_dem_lean_18_24: share(r.lean),
       projected_competitive: r.projComp,
       uncontested: r.uncontested,
-      rep_two_party_vote: r.uncontested ? (r.winnerParty === 'R' ? 1 : 0) : share(r.result == null ? null : 1 - r.result),
-      dem_two_party_vote: r.uncontested ? (r.winnerParty === 'D' ? 1 : 0) : share(r.result),
+      rep_share_of_votes: r.uncontested ? (r.winnerParty === 'R' ? 1 : 0) : share(r.votesTotal ? r.votesR / r.votesTotal : null),
+      dem_share_of_votes: r.uncontested ? (r.winnerParty === 'D' ? 1 : 0) : share(r.votesTotal ? r.votesD / r.votesTotal : null),
       votes_r: r.votesR,
       votes_d: r.votesD,
       votes_total: r.votesTotal,
@@ -123,8 +127,8 @@ export default function DistrictTable({ chamber, plans, contests, effect, slides
         code={slides.result}
         kicker={`Slide ${slides.result} · ${info.short} ${TH_YEAR}`}
         title={`${info.label}: ${TH_YEAR} result by district, compared with projected lean`}
-        lede={`${contested.length} of ${rows.length} districts were contested. Across contested districts, the ${TH_YEAR} result differed from the projected lean by an average of ${ptsToward(meanDiff)}. ${rows.filter((r) => r.flipped).length} districts flipped from ${TH_PREV}, ${rows.filter((r) => r.competitive).length} were competitive (margin ≤ 7 pts) and ${rows.filter((r) => r.within10 && !r.competitive).length} more were within 10 pts.`}
-        footer={`Projected lean = the district's two-party share on the current lines, averaged over six statewide races 2018–2024, shown as the leading party's share. % vote = two-party share. Difference = ${TH_YEAR} result − projected lean. Flipped = different party from the ${TH_PREV} winner on the same lines. Incumbent won = winner carries the "(I)" tag in the ${TH_YEAR} SOS file; incumbents who lost cannot be identified from that file. Source: fdga/contests.parquet and the FDP plan catalogue.`}
+        lede={`${contested.length} of ${rows.length} districts were contested. Across contested districts, the ${TH_YEAR} result differed from the projected lean by an average of ${ptsToward(meanDiff)}. ${rows.filter((r) => r.flipped).length} districts flipped, ${rows.filter((r) => r.competitive).length} were competitive (margin ≤ 7 pts) and ${rows.filter((r) => r.within10 && !r.competitive).length} more were within 10 pts.`}
+        footer={`Projected lean = the district's two-party share on the current lines, averaged over six statewide races 2018–2024, shown as the leading party's share. % vote = share of all votes cast, so the two parties need not add to 100%. Difference = ${TH_YEAR} two-party result − projected lean (the benchmark is two-party). Flipped = winner differs from the party holding the seat going into ${TH_YEAR} (the ${TH_PREV} winner, unless a special election changed it). Incumbent won = winner carries the "(I)" tag in the ${TH_YEAR} SOS file; incumbents who lost cannot be identified from that file. Source: fdga/contests.parquet and the FDP plan catalogue.`}
       >
         <FigureTools name={`${info.short.toLowerCase().replace(/ /g, '-')}-${TH_YEAR}-district-table`} title={`${info.label}: ${TH_YEAR} district results`} image={false} data={exportRows} />
         {chamber !== 'us_house' && (
@@ -139,7 +143,7 @@ export default function DistrictTable({ chamber, plans, contests, effect, slides
           </div>
         )}
         <div className="table-scroll">
-          <table className="metric-table">
+          <table className="metric-table th-story-table">
             <Head showChange={showChange} />
             <tbody>
               {showAll ? (
@@ -161,6 +165,9 @@ export default function DistrictTable({ chamber, plans, contests, effect, slides
             </tbody>
           </table>
         </div>
+        {rows.some((r) => r.specialNote) && (
+          <p className="micro-note">{rows.filter((r) => r.specialNote).map((r) => `† ${info.prefix}${r.district}: ${r.specialNote}.`).join(' ')}</p>
+        )}
       </Section>
 
       {slides.changed && changed.length > 0 && (
@@ -179,7 +186,7 @@ export default function DistrictTable({ chamber, plans, contests, effect, slides
             data={() => exportRows().filter((r) => r.changed_in_2023 !== 'No')}
           />
           <div className="table-scroll">
-            <table className="metric-table">
+            <table className="metric-table th-story-table">
               <Head showChange />
               <tbody>
                 <Rows rows={changed} prefix={info.prefix} showChange />

@@ -377,7 +377,7 @@ export default function Representation({ effect, ensemble, stateVap, chamberLabe
             <text x={M.left + plotW} y={H - 26} textAnchor="end" className="axis-label">
               highest →
             </text>
-            <text x={M.left + plotW / 2} y={H - 8} textAnchor="middle" className="axis-label" fontSize="11">
+            <text x={M.left + plotW / 2} y={H - 8} textAnchor="middle" className="axis-label" style={{ fontSize: 'calc(11px * var(--type-scale, 1))' }}>
               {ladder.length} districts, sorted by Black share of voting-age population under the{' '}
               {effect.current.label}
             </text>

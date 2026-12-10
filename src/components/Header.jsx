@@ -1,4 +1,5 @@
 import React from 'react';
+import TextSize from './TextSize';
 import { ELECTION_OPTION_LABELS } from '../lib/data';
 
 /**
@@ -102,6 +103,8 @@ export default function Header({
               Report PDF
             </button>
           </div>
+
+          <TextSize />
 
           {hasDrill && (
             <button type="button" className="ghost-button" onClick={onReset}>

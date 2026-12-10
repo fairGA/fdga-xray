@@ -77,14 +77,22 @@ export function marginLabel(dShare) {
 
 /**
  * Statewide vote share by party for one cycle: the mean of that cycle's
- * President, Governor and US Senate general-election shares of all votes cast.
+ * President, Governor and US Senate races. A runoff, where one was held,
+ * replaces the November result (applied when the bundle is exported), so 2020
+ * averages the President and the two Senate runoffs.
+ *
+ * `pctD`/`pctR` follow the bundle (two-party once loaded); `pctDAll`/`pctRAll`
+ * are shares of all votes cast, third parties included.
+ *
  * @param {Array<object>} statewide bundle `statewide` rows
  * @param {number} year cycle year
- * @returns {{year:number, pctD:number, pctR:number, dTwoParty:number, offices:string[]}|null}
+ * @returns {{year:number, pctD:number, pctR:number, pctDAll:number, pctRAll:number, dTwoParty:number, races:Array<{office:string, runoff:boolean}>}|null}
  */
 export function statewideAverage(statewide, year) {
+  // The bundle already holds the runoff result wherever there was one; a
+  // special-election seat (2020 Senate) counts only if a runoff decided it.
   const rows = (statewide || []).filter(
-    (r) => r.year === year && r.type === 'general' && STATEWIDE_OFFICES.includes(r.office) && r.total > 0,
+    (r) => r.year === year && STATEWIDE_OFFICES.includes(r.office) && r.total > 0 && (r.type === 'general' || r.runoff),
   );
   if (!rows.length) return null;
   const mean = (f) => rows.reduce((s, r) => s + f(r), 0) / rows.length;
@@ -92,8 +100,10 @@ export function statewideAverage(statewide, year) {
     year,
     pctD: mean((r) => r.pctD),
     pctR: mean((r) => r.pctR),
+    pctDAll: mean((r) => r.d / r.total),
+    pctRAll: mean((r) => r.r / r.total),
     dTwoParty: mean((r) => r.d / (r.d + r.r)),
-    offices: rows.map((r) => r.office),
+    races: rows.map((r) => ({ office: r.office, runoff: Boolean(r.runoff) })),
   };
 }
 
@@ -108,12 +118,12 @@ export function statewideSeries(statewide) {
 }
 
 /**
- * Per-county two-party shares for one office and year, plus the average of two
+ * Per-county party shares of all votes cast for one office and year, plus the average of two
  * offices when `office` is an array.
  * @param {object} countyVotes bundle `county_votes`
  * @param {string|string[]} office office key, or two keys to average
  * @param {number} year cycle year
- * @returns {Map<string, {pctD:number, total:number}>} keyed by upper-case county name
+ * @returns {Map<string, {pctD:number, pctDAll:number, pctRAll:number, total:number}>} keyed by upper-case county name
  */
 export function countyShares(countyVotes, office, year) {
   const offices = Array.isArray(office) ? office : [office];
@@ -124,10 +134,18 @@ export function countyShares(countyVotes, office, year) {
     const vals = tables
       .map((t) => t[name])
       .filter((v) => v && (v.d || 0) + (v.r || 0) > 0)
-      .map((v) => ({ pctD: twoPartyD(v.d || 0, v.r || 0), total: v.total || 0 }));
+      .map((v) => {
+        const all = v.total || (v.d || 0) + (v.r || 0);
+        return { pctDAll: (v.d || 0) / all, pctRAll: (v.r || 0) / all, total: v.total || 0 };
+      });
     if (vals.length !== tables.length) continue;
+    const dAll = vals.reduce((s, v) => s + v.pctDAll, 0) / vals.length;
+    const rAll = vals.reduce((s, v) => s + v.pctRAll, 0) / vals.length;
     out.set(name, {
-      pctD: vals.reduce((s, v) => s + v.pctD, 0) / vals.length,
+      // 50% plus half the all-votes margin: the single value the maps colour by.
+      pctD: 0.5 + (dAll - rAll) / 2,
+      pctDAll: dAll,
+      pctRAll: rAll,
       total: vals.reduce((s, v) => s + v.total, 0) / vals.length,
     });
   }
@@ -136,7 +154,7 @@ export function countyShares(countyVotes, office, year) {
 
 /**
  * County shift between a base map and a comparison map, in two-party margin
- * points (margin = D share − R share, so a 1-point share move is 2 margin points).
+ * points (margin = D share − R share of all votes cast).
  * @param {Map<string, {pctD:number,total:number}>} base earlier shares
  * @param {Map<string, {pctD:number,total:number}>} next later shares
  * @returns {{rows:Array<{name:string, shift:number, total:number}>, toD:number, toR:number, meanShift:number, weightedShift:number}}
@@ -180,15 +198,28 @@ export function changes2023(effect) {
 }
 
 /**
+ * Seats that changed party at a special election after the {@link TH_PREV}
+ * general election, so "flipped" is judged against whoever held the seat going
+ * into {@link TH_YEAR}. The platform loads general elections only.
+ *
+ * HD 121: Eric Gisler (D) won the 9 December 2025 special election.
+ * https://www.atlantanewsfirst.com/2025/12/10/democrats-flip-gop-state-house-seat-special-election-by-197-votes/
+ */
+export const SPECIAL_FLIPS = {
+  state_house: { 121: { party: 'D', note: 'D won this seat in a December 2025 special election' } },
+};
+
+/**
  * One row per district on the current lines for the Town Hall tables.
  * @param {object} args inputs
  * @param {object} args.plan current plan (`role === 'current'`)
  * @param {Array<object>} args.contests contests for the Town Hall year
  * @param {Array<object>} args.prevContests contests for the prior cycle on the same lines
  * @param {object|null} args.effect map-change bundle for the 2023 redraw
+ * @param {string} [args.chamber] chamber key, to apply {@link SPECIAL_FLIPS}
  * @returns {Array<object>} rows sorted by district number
  */
-export function districtRows({ plan, contests, prevContests, effect }) {
+export function districtRows({ plan, contests, prevContests, effect, chamber }) {
   if (!plan) return [];
   const by = new Map((contests || []).map((c) => [Number(c.district), c]));
   const prev = new Map((prevContests || []).map((c) => [Number(c.district), c]));
@@ -205,10 +236,12 @@ export function districtRows({ plan, contests, prevContests, effect }) {
       const projComp = lean != null && Math.abs(lean - 0.5) <= PROJECTED_BAND;
       const competitive = contested && margin != null && margin <= COMPETITIVE_MARGIN;
       const within10 = contested && margin != null && margin <= TEN_POINT_MARGIN;
-      const flipped = Boolean(p?.winnerParty && c?.winnerParty && p.winnerParty !== c.winnerParty);
+      const special = SPECIAL_FLIPS[chamber]?.[id] || null;
+      const holder = special?.party ?? p?.winnerParty ?? null;
+      const flipped = Boolean(holder && c?.winnerParty && holder !== c.winnerParty);
       let status = 'No';
-      if (flipped && competitive) status = `Flipped ${p.winnerParty}→${c.winnerParty}, competitive`;
-      else if (flipped) status = `Flipped ${p.winnerParty}→${c.winnerParty}`;
+      if (flipped && competitive) status = `Flip ${holder}→${c.winnerParty}, competitive`;
+      else if (flipped) status = `Flip ${holder}→${c.winnerParty}`;
       else if (competitive) status = 'Competitive';
       else if (within10) status = 'Within 10 pts';
       return {
@@ -223,7 +256,9 @@ export function districtRows({ plan, contests, prevContests, effect }) {
         winnerParty: c?.winnerParty ?? null,
         winnerName: cleanName(c?.winnerName),
         incumbentWon: c ? isIncumbent(c.winnerName) : null,
-        prevParty: p?.winnerParty ?? null,
+        prevParty: holder,
+        prevGeneralParty: p?.winnerParty ?? null,
+        specialNote: special?.note ?? null,
         flipped,
         projComp,
         competitive,

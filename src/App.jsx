@@ -13,6 +13,7 @@ import PlanCompare from './components/PlanCompare';
 import CountyMap from './components/CountyMap';
 import Competitiveness from './components/Competitiveness';
 import ResultsVsLean from './components/ResultsVsLean';
+import LeanSlider from './components/LeanSlider';
 import VoterChoice from './components/VoterChoice';
 import SeatMix from './components/SeatMix';
 import BallotChoice from './components/BallotChoice';
@@ -395,6 +396,8 @@ export default function App() {
           chamberLabel={chamberMeta.label}
           year={year}
         />
+
+        <LeanSlider plans={story.plans} chambers={meta.chambers} />
 
         <VoterChoice
           contestsByYear={contestYears}

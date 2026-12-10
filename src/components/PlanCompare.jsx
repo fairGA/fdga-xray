@@ -282,7 +282,7 @@ export default function PlanCompare({ plans, planPairs, ensemble, chamberLabel }
             <text x={M.left + plotW} y={H - 34} textAnchor="end" className="axis-label">
               most Democratic district →
             </text>
-            <text x={M.left + plotW / 2} y={H - 14} textAnchor="middle" className="axis-label" fontSize="11">
+            <text x={M.left + plotW / 2} y={H - 14} textAnchor="middle" className="axis-label" style={{ fontSize: 'calc(11px * var(--type-scale, 1))' }}>
               districts of each plan, sorted by two-party vote share (R-leaning → D-leaning)
             </text>
           </svg>

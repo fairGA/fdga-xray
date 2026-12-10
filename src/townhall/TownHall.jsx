@@ -63,7 +63,7 @@ export default function TownHall({ story }) {
         <SeatResults contests={story.contests} />
         <DistrictTable chamber="us_house" plans={plans.us_house} contests={story.contests} effect={effects.us_house} slides={{ result: '15' }} />
         <VotesVsSeats chamberYear={story.chamber_year} statewide={story.statewide} />
-        <UniformShift plans={plans} contests={story.contests} statewide={story.statewide} effects={effects} />
+        <UniformShift plans={plans} contests={story.contests} effects={effects} />
         <SeatsVotesCurve chamber="us_house" plans={plans.us_house} contests={story.contests} statewide={story.statewide} bench={story.swing_bench?.us_house} slide={18} />
         <DistrictTable chamber="state_senate" plans={plans.state_senate} contests={story.contests} effect={effects.state_senate} slides={{ result: '20', changed: '23' }} />
         <ProjectedVsActual chamber="state_senate" plans={plans.state_senate} contests={story.contests} effect={effects.state_senate} slide={21} />

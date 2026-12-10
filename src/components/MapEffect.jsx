@@ -549,7 +549,7 @@ export default function MapEffect({ effect, sources, chamberLabel, year, contest
               return (
                 <g key={`lbl-${d.district}`}>
                   <line x1={dotX} y1={dotY} x2={anchor === 'start' ? lx - 2 : lx + 2} y2={ly - 3.5} stroke="#d7d3e3" strokeWidth="0.7" />
-                  <text x={lx} y={ly} textAnchor={anchor} className="axis-label is-current" fontSize="10" fill={up ? PARTY.D : PARTY.R}>
+                  <text x={lx} y={ly} textAnchor={anchor} className="axis-label is-current" style={{ fontSize: 'calc(10px * var(--type-scale, 1))' }} fill={up ? PARTY.D : PARTY.R}>
                     {text}
                   </text>
                 </g>
@@ -569,7 +569,7 @@ export default function MapEffect({ effect, sources, chamberLabel, year, contest
                 </text>
               </g>
             ))}
-            <text x={M.left + plotW / 2} y={H - 12} textAnchor="middle" className="axis-label" fontSize="11">
+            <text x={M.left + plotW / 2} y={H - 12} textAnchor="middle" className="axis-label" style={{ fontSize: 'calc(11px * var(--type-scale, 1))' }}>
               {effect.prior.label}: two-party share (R ← → D)
             </text>
             <text
@@ -577,7 +577,7 @@ export default function MapEffect({ effect, sources, chamberLabel, year, contest
               y={M.top + plotH / 2}
               textAnchor="middle"
               className="axis-label"
-              fontSize="11"
+              style={{ fontSize: 'calc(11px * var(--type-scale, 1))' }}
               transform={`rotate(-90 16 ${M.top + plotH / 2})`}
             >
               {effect.current.label}: two-party share (R ↓ ↑ D)
@@ -625,7 +625,7 @@ export default function MapEffect({ effect, sources, chamberLabel, year, contest
                   y={row.y + barH / 2 + 4}
                   textAnchor="end"
                   className={`axis-label ${row.key === 'current' ? 'is-current' : ''}`}
-                  fontSize="11"
+                  style={{ fontSize: 'calc(11px * var(--type-scale, 1))' }}
                 >
                   {row.label}
                 </text>
@@ -651,7 +651,7 @@ export default function MapEffect({ effect, sources, chamberLabel, year, contest
                     </g>
                   );
                 })}
-                <text x={CM.left + cPlotW + 10} y={row.y + barH / 2 + 4} className="axis-label" fontSize="11">
+                <text x={CM.left + cPlotW + 10} y={row.y + barH / 2 + 4} className="axis-label" style={{ fontSize: 'calc(11px * var(--type-scale, 1))' }}>
                   {buckets[3][row.key]} seats 20+
                 </text>
               </g>
@@ -662,12 +662,12 @@ export default function MapEffect({ effect, sources, chamberLabel, year, contest
           {buckets.map((b, i) => (
             <g key={`legend-${b.key}`}>
               <rect x={CM.left + i * 150} y={CH - 24} width="10" height="10" rx="2" fill={b.fill} />
-              <text x={CM.left + i * 150 + 14} y={CH - 15} className="axis-label" fontSize="11">
+              <text x={CM.left + i * 150 + 14} y={CH - 15} className="axis-label" style={{ fontSize: 'calc(11px * var(--type-scale, 1))' }}>
                 {b.label}
               </text>
             </g>
           ))}
-          <text x={CW - 6} y={CH - 15} textAnchor="end" className="axis-label" fontSize="11">
+          <text x={CW - 6} y={CH - 15} textAnchor="end" className="axis-label" style={{ fontSize: 'calc(11px * var(--type-scale, 1))' }}>
             margin in points
           </text>
         </svg>
@@ -783,7 +783,7 @@ export default function MapEffect({ effect, sources, chamberLabel, year, contest
                     x={cx + cell / 2}
                     y={cy + cell * 0.44}
                     textAnchor="middle"
-                    fontSize="11.5"
+                    style={{ fontSize: 'calc(11.5px * var(--type-scale, 1))' }}
                     fontWeight="700"
                     fill={dark ? '#ffffff' : '#3a3550'}
                   >
@@ -793,7 +793,7 @@ export default function MapEffect({ effect, sources, chamberLabel, year, contest
                     x={cx + cell / 2}
                     y={cy + cell * 0.74}
                     textAnchor="middle"
-                    fontSize={heatMax < 0.05 ? 8.6 : 9.5}
+                    style={{ fontSize: `calc(${heatMax < 0.05 ? 8.6 : 9.5}px * var(--type-scale, 1))` }}
                     fill={dark ? '#efe9f2' : '#726d89'}
                   >
                     {heatMax < 0.05 ? fmtPct(pct, 2) : `${Math.round(pct * 100)}%`}
@@ -958,7 +958,7 @@ export default function MapEffect({ effect, sources, chamberLabel, year, contest
             <text x={PM.left + pPlotW} y={PH - 26} textAnchor="end" className="axis-label">
               {dc} {popRows[popRows.length - 1]?.district}
             </text>
-            <text x={PM.left + pPlotW / 2} y={PH - 8} textAnchor="middle" className="axis-label" fontSize="11">
+            <text x={PM.left + pPlotW / 2} y={PH - 8} textAnchor="middle" className="axis-label" style={{ fontSize: 'calc(11px * var(--type-scale, 1))' }}>
               every district in number order · grey = {effect.prior.label}, coloured = {effect.current.label}
             </text>
           </svg>

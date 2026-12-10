@@ -32,7 +32,7 @@ export default function SeatResults({ contests }) {
       kicker="Slides 11 and 14 · Georgia results and definitions"
       title={`Georgia seats won by party, ${TH_YEAR} compared with ${TH_PREV}`}
       lede="Seat counts from the winners recorded in the platform data as of 11/20/2026. Races undecided or headed to a runoff after that date are not reflected."
-      footer={`Source: fdga/contests.parquet (${TH_YEAR} results as of 11/20/2026, Redistricting Data Hub). National results on slides 11–12 are outside the platform.`}
+      footer={`Source: fdga/contests.parquet (${TH_YEAR} results as of 11/20/2026, Redistricting Data Hub). Net change compares general elections, so it does not show seats that changed hands at a special election in between (HD 121). National results on slides 11–12 are outside the platform.`}
     >
       <FigureTools
         name={`ga-seats-${TH_YEAR}`}
