@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react';
 import Section from '../components/Section';
 import FigureTools from '../components/FigureTools';
+import GapChart from './GapChart';
 import { fmtPct, PARTY } from '../lib/data';
 import { share } from '../lib/tabular';
 import { benchAt, chamberInfo, curveFacts, seatCount, seatsVotes, statewideAverage, TH_YEAR } from '../lib/townhall';
@@ -26,8 +27,9 @@ const TABLE_SHARES = [0.45, 0.48, 0.5, 0.52, 0.55];
  * @param {Array<object>} props.statewide bundle `statewide` rows
  * @param {object|null} props.bench bundle `swing_bench[chamber]`
  * @param {number} props.slide slide number
+ * @param {boolean} [props.showGap] also draw the shaded-gap chart
  */
-export default function SeatsVotesCurve({ chamber, plans, contests, statewide, bench, slide }) {
+export default function SeatsVotesCurve({ chamber, plans, contests, statewide, bench, slide, showGap = false }) {
   const info = chamberInfo(chamber);
   const plan = (plans || []).find((p) => p.role === 'current') || null;
   const curve = useMemo(() => {
@@ -135,6 +137,7 @@ export default function SeatsVotesCurve({ chamber, plans, contests, statewide, b
           <li><strong>Neutral maps at 50-50 (median):</strong> {neutralText}</li>
         )}
       </ul>
+      {showGap && <GapChart curve={curve} bench={bench} maj={facts.maj} chamber={chamber} label={info.label} />}
       <figure className="chart">
         <FigureTools
           name={`seats-votes-${chamber}-current`}
